@@ -20,6 +20,13 @@
 
 **100% offline-first** Android fuel economy and spending tracker (`com.gavel.mpgtracker`) built with **Java 21**, **Android Views + Material 3 DayNight**, a pure-Java core library (`:mpg-core`), custom offline Canvas trend charts, and zero accounts, ads, or network permissions.
 
+## Download
+
+- **All Releases (including latest test pre-releases):** [GitHub Releases](https://github.com/johngavel/MPGTracker/releases)
+- **Latest Stable Release:** [Latest Release](https://github.com/johngavel/MPGTracker/releases/latest)
+
+Download the signed `mpgtracker-android.apk` asset directly on your Android device (API 26+) to install.
+
 ## Features
 
 - **Fast Startup Fill-Up Entry (`Log` tab):** Opens directly to the quick-entry form ("open app → input data → confirm") with single-select highlighted vehicle **Nickname** buttons, **Trip** (`XXX.X`) default and **Odometer** (`XXXXXX.X`) secondary modes, **3-way auto-derivation** across **Gallons** (`XX.XXX`), **`$/gal`** (`XX.XX9` with automatic 2-decimal `9`-append), and **Total `$`** (`XXX.XX`), collapsible **More details** (Date, Fuel Grade, Station, Notes), live `Est. MPG` caption, and seamless running-odometer tracking across Trip and Odometer entries.
