@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (c) 2026 John J. Gavel | SPDX-License-Identifier: MIT -->
+<resources>
+  <color name="canvas_bg">#1E2024</color>
+  <color name="card_bg">#26292E</color>
+  <color name="card_border">#383D47</color>
+  <color name="text_primary">#F1F5F9</color>
+  <color name="text_muted">#94A3B8</color>
+  <color name="chip_bg">#343944</color>
+  <color name="chip_fg">#CBD5E1</color>
+  <color name="accent_pill_bg">#233A50</color>
+  <color name="accent_pill_fg">#93C5FD</color>
+  <color name="success_bg">#14532D</color>
+  <color name="success_fg">#BBF7D0</color>
+</resources>

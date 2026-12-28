@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (c) 2026 John J. Gavel | SPDX-License-Identifier: MIT -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="6dp"
+    android:background="@drawable/bg_card"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/min_touch_target"
+    android:orientation="horizontal"
+    android:paddingHorizontal="6dp"
+    android:paddingVertical="6dp"
+    tools:ignore="Overdraw">
+
+  <ImageButton
+      android:id="@+id/button_toggle_item"
+      android:layout_width="@dimen/min_touch_target"
+      android:layout_height="@dimen/min_touch_target"
+      android:background="?attr/selectableItemBackgroundBorderless"
+      android:contentDescription="@string/cd_toggle_item"
+      android:src="@drawable/ic_check_circle"/>
+
+  <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:orientation="vertical"
+      android:paddingEnd="8dp"
+      tools:ignore="RtlSymmetry">
+
+    <TextView
+        android:id="@+id/text_item_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textColor="@color/text_primary"
+        android:textSize="14sp"/>
+
+    <TextView
+        android:id="@+id/text_item_subtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:textColor="@color/text_muted"
+        android:textSize="12sp"/>
+  </LinearLayout>
+
+  <TextView
+      android:id="@+id/text_item_tag"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginEnd="6dp"
+      android:background="@drawable/bg_pill"
+      android:paddingHorizontal="8dp"
+      android:paddingVertical="3dp"
+      android:textColor="@color/chip_fg"
+      android:textSize="11sp"
+      android:textStyle="bold"/>
+</LinearLayout>

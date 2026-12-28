@@ -1,0 +1,65 @@
+/*
+ * Copyright (c) 2026 John J. Gavel
+ * SPDX-License-Identifier: MIT
+ */
+
+plugins {
+  id 'java-library'
+  id 'jacoco'
+}
+
+jacoco {
+  toolVersion = '0.8.14'
+}
+
+dependencies {
+  api "com.google.code.gson:gson:${rootProject.ext.gsonVersion}"
+
+  testImplementation "org.junit.jupiter:junit-jupiter:${rootProject.ext.junitVersion}"
+  testImplementation "com.tngtech.archunit:archunit-junit5:${rootProject.ext.archUnitVersion}"
+  testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+def generatedVersionDir = layout.buildDirectory.dir('generated/resources/buildinfo')
+
+def generateBuildInfo = tasks.register('generateBuildInfo') {
+  def outDir = generatedVersionDir
+  def fullVer = rootProject.ext.appFullVersion
+  inputs.property('fullVersion', fullVer)
+  outputs.dir(outDir)
+  doLast {
+    def propsFile = outDir.get().file('mpgtracker-version.properties').asFile
+    propsFile.parentFile.mkdirs()
+    propsFile.text = "version=${fullVer}\n"
+  }
+}
+
+sourceSets {
+  main {
+    resources.srcDir(generatedVersionDir)
+  }
+}
+
+tasks.named('processResources').configure {
+  dependsOn(generateBuildInfo)
+}
+
+tasks.named('jacocoTestReport', JacocoReport).configure {
+  dependsOn tasks.named('test')
+  reports {
+    xml.required = true
+    html.required = true
+  }
+}
+
+tasks.named('javadoc', Javadoc).configure {
+  options.encoding = 'UTF-8'
+  options.charSet = 'UTF-8'
+  options.docEncoding = 'UTF-8'
+  options.memberLevel = JavadocMemberLevel.PACKAGE
+  options.windowTitle = 'MPG Tracker Core API'
+  options.docTitle = "MPG Tracker Core ${rootProject.ext.appFullVersion} API"
+  options.addBooleanOption('Xdoclint:all,-missing', true)
+  options.addBooleanOption('Werror', true)
+  options.quiet()
+}

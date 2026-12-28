@@ -1,0 +1,256 @@
+/*
+ * Copyright (c) 2026 John J. Gavel
+ * SPDX-License-Identifier: MIT
+ */
+
+plugins {
+  id 'com.android.application'
+  id 'jacoco'
+  id 'checkstyle'
+  id 'pmd'
+  id 'com.github.spotbugs'
+}
+
+jacoco {
+  toolVersion = '0.8.14'
+}
+
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+  keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
+def ciKeystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+def hasReleaseSigning =
+    (keystorePropsFile.exists() && file(keystoreProps.getProperty('storeFile', '')).exists()) ||
+        (ciKeystorePath != null && !ciKeystorePath.trim().isEmpty() && file(ciKeystorePath).exists())
+
+android {
+  namespace = 'com.gavel.mpgtracker'
+  compileSdk = 36
+
+  defaultConfig {
+    applicationId = 'com.gavel.mpgtracker'
+    minSdk = 26
+    targetSdk = 34
+    versionCode = rootProject.ext.appVersionCode
+    versionName = rootProject.ext.appFullVersion
+  }
+
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_21
+    targetCompatibility JavaVersion.VERSION_21
+  }
+
+  signingConfigs {
+    if (hasReleaseSigning) {
+      release {
+        if (keystorePropsFile.exists()) {
+          storeFile file(keystoreProps.getProperty('storeFile'))
+          storePassword keystoreProps.getProperty('storePassword')
+          keyAlias keystoreProps.getProperty('keyAlias')
+          keyPassword keystoreProps.getProperty('keyPassword')
+        } else {
+          storeFile file(ciKeystorePath)
+          storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+          keyAlias System.getenv('ANDROID_KEY_ALIAS')
+          keyPassword(System.getenv('ANDROID_KEY_PASSWORD') ?: System.getenv('ANDROID_KEYSTORE_PASSWORD'))
+        }
+      }
+    }
+  }
+
+  buildTypes {
+    debug {
+      enableUnitTestCoverage = true
+    }
+    release {
+      minifyEnabled = false
+      if (hasReleaseSigning) {
+        signingConfig = signingConfigs.release
+      }
+    }
+  }
+
+  testOptions {
+    unitTests {
+      includeAndroidResources = true
+      all {
+        jacoco {
+          includeNoLocationClasses = true
+          excludes = ['jdk.internal.*']
+        }
+      }
+    }
+  }
+
+  lint {
+    abortOnError = true
+    warningsAsErrors = true
+    // Intentionally pinned to Android SDK 34 (CI/local SDK) and compatible dependencies
+    // monitored via ./update-deps.sh.
+    disable 'OldTargetApi', 'GradleDependency'
+    checkReleaseBuilds = false
+  }
+}
+
+dependencies {
+  implementation project(':mpg-core')
+  implementation "androidx.appcompat:appcompat:${rootProject.ext.androidXAppCompatVersion}"
+  implementation "com.google.android.material:material:${rootProject.ext.androidMaterialVersion}"
+
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation "org.robolectric:robolectric:${rootProject.ext.robolectricVersion}"
+}
+
+checkstyle {
+  toolVersion = '14.5.0'
+  configDirectory = rootProject.file('config/checkstyle')
+  configFile = rootProject.file('config/checkstyle/checkstyle.xml')
+  maxWarnings = 0
+}
+
+pmd {
+  toolVersion = '7.8.0'
+  ruleSetFiles = files(rootProject.file('config/pmd/ruleset.xml'))
+  ruleSets = []
+  consoleOutput = true
+}
+
+spotbugs {
+  effort = com.github.spotbugs.snom.Effort.valueOf('MAX')
+  reportLevel = com.github.spotbugs.snom.Confidence.valueOf('MEDIUM')
+  excludeFilter = rootProject.file('config/spotbugs/exclude.xml')
+}
+
+tasks.register('checkstyleMain', Checkstyle) {
+  source 'src/main/java'
+  include '**/*.java'
+  classpath = files()
+}
+
+tasks.register('checkstyleTest', Checkstyle) {
+  source 'src/test/java'
+  include '**/*.java'
+  classpath = files()
+}
+
+tasks.register('pmdMain', Pmd) {
+  source 'src/main/java'
+  include '**/*.java'
+  ruleSetFiles = files(rootProject.file('config/pmd/ruleset.xml'))
+  ruleSets = []
+}
+
+tasks.register('pmdTest', Pmd) {
+  source 'src/test/java'
+  include '**/*.java'
+  ruleSetFiles = files(rootProject.file('config/pmd/ruleset.xml'))
+  ruleSets = []
+}
+
+tasks.register('spotbugsMain', com.github.spotbugs.snom.SpotBugsTask) {
+  dependsOn 'compileDebugJavaWithJavac'
+  classes = fileTree(layout.buildDirectory.dir('intermediates/javac/debug/compileDebugJavaWithJavac/classes')) {
+    include 'com/gavel/mpgtracker/**'
+    exclude '**/R.class', '**/R$*.class', '**/BuildConfig.class'
+  }
+  sourceDirs = files('src/main/java')
+  auxClassPaths = files(
+      tasks.named('compileDebugJavaWithJavac', JavaCompile).map { it.classpath },
+      androidComponents.sdkComponents.bootClasspath
+  )
+  reports {
+    html.required = true
+    xml.required = false
+  }
+}
+
+tasks.register('spotbugsTest', com.github.spotbugs.snom.SpotBugsTask) {
+  dependsOn 'compileDebugUnitTestJavaWithJavac'
+  classes = fileTree(layout.buildDirectory.dir('intermediates/javac/debugUnitTest/compileDebugUnitTestJavaWithJavac/classes')) {
+    include 'com/gavel/mpgtracker/**'
+  }
+  sourceDirs = files('src/test/java')
+  auxClassPaths = files(
+      tasks.named('compileDebugUnitTestJavaWithJavac', JavaCompile).map { it.classpath },
+      androidComponents.sdkComponents.bootClasspath
+  )
+  reports {
+    html.required = true
+    xml.required = false
+  }
+}
+
+tasks.register('jacocoTestReport', JacocoReport) {
+  dependsOn 'testDebugUnitTest'
+  reports {
+    xml.required = true
+    html.required = true
+  }
+  classDirectories.setFrom(
+      fileTree(layout.buildDirectory.dir('intermediates/javac/debug/compileDebugJavaWithJavac/classes')) {
+        include 'com/gavel/mpgtracker/**'
+        exclude '**/R.class', '**/R$*.class', '**/BuildConfig.class'
+      }
+  )
+  sourceDirectories.setFrom(files('src/main/java'))
+  executionData.setFrom(
+      fileTree(layout.buildDirectory) {
+        include 'outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec', 'jacoco/testDebugUnitTest.exec'
+      }
+  )
+}
+
+tasks.named('check').configure {
+  dependsOn 'checkstyleMain', 'checkstyleTest', 'pmdMain', 'pmdTest', 'spotbugsMain', 'spotbugsTest'
+}
+
+tasks.register('javadoc', Javadoc) {
+  group = 'documentation'
+  description = 'Generates Javadoc API documentation for :android-app.'
+  dependsOn 'compileDebugJavaWithJavac'
+  source = fileTree('src/main/java') { include '**/*.java' }
+  classpath = files(
+      tasks.named('compileDebugJavaWithJavac', JavaCompile).map { it.classpath },
+      androidComponents.sdkComponents.bootClasspath
+  )
+  destinationDir = layout.buildDirectory.dir('docs/javadoc').get().asFile
+  options.encoding = 'UTF-8'
+  options.charSet = 'UTF-8'
+  options.docEncoding = 'UTF-8'
+  options.memberLevel = JavadocMemberLevel.PACKAGE
+  options.windowTitle = 'MPG Tracker Android API'
+  options.docTitle = "MPG Tracker Android ${rootProject.ext.appFullVersion} API"
+  options.addBooleanOption('Xdoclint:all,-missing', true)
+  options.addBooleanOption('Werror', true)
+  options.quiet()
+}
+
+rootProject.tasks.named('generateJavadoc', Javadoc).configure {
+  classpath = files(
+      tasks.named('compileDebugJavaWithJavac', JavaCompile).map { it.classpath },
+      androidComponents.sdkComponents.bootClasspath
+  )
+}
+
+def distDir = rootProject.layout.projectDirectory.dir('dist')
+
+def requireReleaseSigning = project.findProperty('requireReleaseSigning')?.toString()?.toBoolean() ?: false
+
+tasks.register('packageApk', Copy) {
+  if (hasReleaseSigning) {
+    dependsOn 'assembleRelease'
+    from layout.buildDirectory.file('outputs/apk/release/android-app-release.apk')
+  } else if (requireReleaseSigning) {
+    doFirst {
+      throw new GradleException('Release signing is required (-PrequireReleaseSigning=true) but signing keystore is not configured.')
+    }
+  } else {
+    dependsOn 'assembleDebug'
+    from layout.buildDirectory.file('outputs/apk/debug/android-app-debug.apk')
+  }
+  into distDir
+  rename { 'mpgtracker-android.apk' }
+}

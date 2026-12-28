@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (c) 2026 John J. Gavel | SPDX-License-Identifier: MIT -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="28dp"
+    android:viewportWidth="28"
+    android:viewportHeight="28">
+  <path
+      android:fillColor="@color/accent"
+      android:pathData="M6,2h16a4,4 0,0 1,4 4v16a4,4 0,0 1,-4 4H6a4,4 0,0 1,-4 -4V6a4,4 0,0 1,4 -4z"/>
+  <path
+      android:fillColor="#FFFFFF"
+      android:pathData="M8,9h12v2.5H8zM8,13.5h8v2.5H8zM8,18h10v2.5H8z"/>
+</vector>
