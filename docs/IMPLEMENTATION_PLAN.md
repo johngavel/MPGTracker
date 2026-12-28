@@ -2,7 +2,7 @@
 
 # MPGTracker — Implementation Plan
 
-Phased execution plan from environment & signing setup through core logic, Android Views UI, device testing, and GitHub Release deployment.
+Phased execution plan from environment & signing setup through `:mpg-core` domain logic, `:android-app` Material 3 UI & Canvas charts, device testing, and GitHub Release deployment.
 
 ---
 
@@ -39,23 +39,32 @@ Phased execution plan from environment & signing setup through core logic, Andro
    keyAlias=mpgtracker
    keyPassword=YOUR_KEY_PASSWORD
    ```
-4. Create GitHub repository `johngavel/MPGTracker` and add Actions secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
+4. GitHub repository `johngavel/MPGTracker` connected as `origin` (`main` pushed); add Actions secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) before cutting release tags.
 
 ---
 
-## Phase 1 — Gradle Skeleton & CI/CD Pipeline — **Completed (Template Baseline)**
+## Phase 1 — Gradle Skeleton, CI/CD & Specification — **Completed**
 - Pinned Gradle `9.6.0` wrapper, AGP `9.5.3`, Spotless, Checkstyle, PMD, SpotBugs, ArchUnit, Android Lint (`warningsAsErrors = true`), `codespell`, JaCoCo `0.8.14` live coverage badge, `./ci.sh`, `./update-deps.sh`, `.github/workflows/ci.yml`, and `.github/workflows/release.yml`.
+- Completed domain-specific [REQUIREMENTS.md](REQUIREMENTS.md), [DESIGN.md](DESIGN.md), [TRACEABILITY_MATRIX.md](TRACEABILITY_MATRIX.md), and [TEST_PLAN.md](TEST_PLAN.md).
 
 ---
 
-## Phase 2 — `mpg-core` (Domain Models, Services, Storage & Core Tests)
-- Flesh out domain models, validation rules, services (with `Clock` injection and full Javadoc), atomic JSON storage repositories, and JUnit 6 + ArchUnit tests in `:mpg-core`.
+## Phase 2 — `mpg-core` (Domain Models, Calculations, CSV & Persistence)
+1. **Domain Models (`com.gavel.mpgtracker.core.model`):** Implement `Vehicle`, `DistanceMode`, `FuelGrade`, `FillUp`, `ComputedFillUp`, `VehicleStats`, `TrendWindow`, `TrendMetric`, `TrendPoint`, `TrendSeries`, and update `AppSettings` (`activeVehicleId`, `lastDistanceMode`). Remove template `SampleItem` / `SampleItemService`.
+2. **Calculator (`MpgCalculator`):** Implement `BigDecimal` auto-linked price/total helpers, chronological odometer-delta derivation, baseline detection, live preview estimation, weighted overall/last-5 `VehicleStats`, and windowed `TrendSeries`.
+3. **Storage & Services:** Extend `LocalRepository` for `vehicles.json`, `fillups.json`, and `settings.json` with atomic `JsonStore` persistence; implement `Clock`-injected `VehicleService` and `FillUpService` (including odometer monotonicity validation and recomputation).
+4. **CSV Transfer (`CsvTransferService`):** Implement pure-Java RFC 4180 export (active/all vehicles) and transactional import (auto-vehicle matching/creation, idempotent deduplication, row-level errors).
+5. **Core Tests:** Add comprehensive JUnit 6 tests (`MpgCalculatorTest`, `VehicleServiceTest`, `FillUpServiceTest`, `CsvTransferServiceTest`, updated `JsonStoreAndServiceTest`) and verify ArchUnit boundary + `./ci.sh`.
 
 ---
 
-## Phase 3 — `android-app` (Material 3 Android Views UI & Headless Mockups)
-- Build screens, dialogs, adapters, and DayNight themes in `:android-app`, keeping classes `≤ 400` LOC.
-- Add Robolectric SDK 34 functional tests and expand `UiMockupTest` to visually preview every screen at `1080×2400` in VS Code.
+## Phase 3 — `android-app` (Material 3 Android Views UI, Charts & Headless Mockups)
+1. **5-Tab Shell & Vehicle Switcher (`MainActivity`):** Wire **Log** (cold-launch default), **Dashboard**, **History**, **Trends**, and **Settings** tabs, rotation tab preservation, top active-vehicle dropdown, and SAF CSV export/import launchers.
+2. **Startup Quick-Entry Screen (`LogTabView`):** Implement compact Last/Avg MPG strip, inline first-vehicle onboarding, Odometer/Trip toggle with previous-odometer hint, Gallons, side-by-side auto-linked `$/gal` & `Total $`, collapsible **More details** (Date, Grade, Station, Notes), live MPG/`$/mi` preview strip, and **Save Fill-Up** with confirmation banner + form reset.
+3. **Dashboard & History (`DashboardTabView`, `HistoryTabView`, `FillUpListAdapter`, `EditFillUpDialog`):** Implement metric cards, month/year sectioned history list, and tap-to-edit/delete dialog.
+4. **Trends & Custom Chart (`TrendsTabView`, `TrendChartView`):** Implement offline native Canvas line chart with dashed average line, metric toggle (`MPG` / `$/gal` / `$/mi`), and window chips (`Last 10`, `Last 25`, `This Year`, `All Time`).
+5. **Settings & Vehicles (`SettingsTabView`, `VehicleEditorDialog`):** Implement vehicle list CRUD (Add/Edit/Archive/Delete with fill-up count confirmation), CSV export/import triggers, theme selector, wake lock, and About/Diagnostic Logs.
+6. **Android Tests & Mockups:** Expand `MainActivityTest` and `UiMockupTest` to cover all 5 tabs and verify `1080×2400` PNG mockups under `android-app/build/mockups/` via `./ci.sh`.
 
 ---
 
