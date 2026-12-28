@@ -75,7 +75,7 @@ public final class MPGTrackerApp extends Application {
     if (settings.lastActiveTabIndex() == tabIndex) {
       return;
     }
-    updateSettings(new AppSettings(settings.themeMode(), settings.keepScreenOn(), tabIndex));
+    updateSettings(settings.withLastActiveTabIndex(tabIndex));
   }
 
   private AppSettings loadSettingsSafe() {

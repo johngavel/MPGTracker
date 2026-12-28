@@ -7,7 +7,9 @@ package com.gavel.mpgtracker.core.storage;
 
 import com.gavel.mpgtracker.core.model.AppConstants;
 import com.gavel.mpgtracker.core.model.AppSettings;
+import com.gavel.mpgtracker.core.model.FillUp;
 import com.gavel.mpgtracker.core.model.SampleItem;
+import com.gavel.mpgtracker.core.model.Vehicle;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
@@ -30,7 +32,47 @@ public final class LocalRepository {
   }
 
   /**
-   * Loads all persisted {@link SampleItem} entries.
+   * Loads all persisted {@link Vehicle} profiles.
+   *
+   * @return immutable list of vehicles
+   * @throws IOException if storage cannot be read
+   */
+  public List<Vehicle> loadVehicles() throws IOException {
+    return store.readList(dataDir.resolve(AppConstants.VEHICLES_FILE), Vehicle.class);
+  }
+
+  /**
+   * Atomically persists {@code vehicles} to disk.
+   *
+   * @param vehicles vehicles to save
+   * @throws IOException if storage cannot be written
+   */
+  public void saveVehicles(List<Vehicle> vehicles) throws IOException {
+    store.writeList(dataDir.resolve(AppConstants.VEHICLES_FILE), vehicles, Vehicle.class);
+  }
+
+  /**
+   * Loads all persisted {@link FillUp} entries.
+   *
+   * @return immutable list of fill-ups
+   * @throws IOException if storage cannot be read
+   */
+  public List<FillUp> loadFillUps() throws IOException {
+    return store.readList(dataDir.resolve(AppConstants.FILLUPS_FILE), FillUp.class);
+  }
+
+  /**
+   * Atomically persists {@code fillUps} to disk.
+   *
+   * @param fillUps fill-ups to save
+   * @throws IOException if storage cannot be written
+   */
+  public void saveFillUps(List<FillUp> fillUps) throws IOException {
+    store.writeList(dataDir.resolve(AppConstants.FILLUPS_FILE), fillUps, FillUp.class);
+  }
+
+  /**
+   * Loads all persisted starter {@link SampleItem} entries.
    *
    * @return immutable list of items
    * @throws IOException if storage cannot be read
@@ -40,7 +82,7 @@ public final class LocalRepository {
   }
 
   /**
-   * Atomically persists {@code items} to disk.
+   * Atomically persists starter {@code items} to disk.
    *
    * @param items items to save
    * @throws IOException if storage cannot be written

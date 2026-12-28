@@ -1,0 +1,121 @@
+/*
+ * Copyright (c) 2026 John J. Gavel
+ * SPDX-License-Identifier: MIT
+ */
+
+package com.gavel.mpgtracker.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.gavel.mpgtracker.core.model.ComputedFillUp;
+import com.gavel.mpgtracker.core.model.DistanceMode;
+import com.gavel.mpgtracker.core.model.FillUpDraft;
+import com.gavel.mpgtracker.core.model.FuelGrade;
+import com.gavel.mpgtracker.core.model.Vehicle;
+import com.gavel.mpgtracker.core.model.VehicleDraft;
+import com.gavel.mpgtracker.core.service.FillUpService;
+import com.gavel.mpgtracker.core.service.VehicleService;
+import com.gavel.mpgtracker.core.storage.LocalRepository;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class FillUpServiceTest {
+
+  private static final Clock FIXED_CLOCK =
+      Clock.fixed(Instant.parse("2026-12-28T12:00:00Z"), ZoneOffset.UTC);
+
+  @Test
+  @DisplayName("FillUpService saves odometer entries and rejects non-increasing odometer")
+  void fillUpService_savesAndValidatesMonotonicity(@TempDir Path tempDir) throws IOException {
+    LocalRepository repo = new LocalRepository(tempDir);
+    VehicleService vehicles = new VehicleService(repo, FIXED_CLOCK);
+    FillUpService fillUps = new FillUpService(repo, FIXED_CLOCK);
+    Vehicle civic = vehicles.addVehicle(VehicleDraft.ofNickname("Civic"));
+
+    ComputedFillUp first =
+        fillUps.addFillUp(
+            odometerDraft(civic.id(), LocalDate.of(2026, 12, 1), "50000.0", "3.459", null));
+    assertTrue(first.baseline());
+    assertEquals(new BigDecimal("34.59"), first.fillUp().totalCost());
+
+    ComputedFillUp second =
+        fillUps.addFillUp(
+            odometerDraft(civic.id(), LocalDate.of(2026, 12, 15), "50350.0", null, "35.00"));
+    assertEquals(new BigDecimal("35.0000"), second.mpg());
+    assertEquals(new BigDecimal("3.500"), second.fillUp().pricePerGallon());
+    assertEquals(new BigDecimal("50350.0"), fillUps.latestOdometerForVehicle(civic.id()));
+
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            fillUps.addFillUp(
+                odometerDraft(civic.id(), LocalDate.of(2026, 12, 20), "50350.0", "3.459", null)));
+  }
+
+  @Test
+  @DisplayName("FillUpService recomputes on edit, persists lastDistanceMode, and deletes")
+  void fillUpService_editRecomputesAndDeletes(@TempDir Path tempDir) throws IOException {
+    LocalRepository repo = new LocalRepository(tempDir);
+    VehicleService vehicles = new VehicleService(repo, FIXED_CLOCK);
+    FillUpService fillUps = new FillUpService(repo, FIXED_CLOCK);
+    Vehicle civic = vehicles.addVehicle(VehicleDraft.ofNickname("Civic"));
+
+    ComputedFillUp first =
+        fillUps.addFillUp(
+            odometerDraft(civic.id(), LocalDate.of(2026, 12, 1), "50000.0", "3.459", null));
+    ComputedFillUp second =
+        fillUps.addFillUp(
+            odometerDraft(civic.id(), LocalDate.of(2026, 12, 15), "50350.0", "3.500", null));
+
+    fillUps.updateFillUp(
+        first.fillUp().id(),
+        odometerDraft(civic.id(), LocalDate.of(2026, 12, 1), "50050.0", "3.459", null));
+    List<ComputedFillUp> history = fillUps.listHistoryForVehicle(civic.id());
+    assertEquals(new BigDecimal("30.0000"), history.get(0).mpg());
+
+    fillUps.addFillUp(
+        new FillUpDraft(
+            civic.id(),
+            null,
+            DistanceMode.TRIP,
+            null,
+            new BigDecimal("320.0"),
+            new BigDecimal("10.000"),
+            new BigDecimal("3.299"),
+            null,
+            FuelGrade.UNSPECIFIED,
+            "",
+            ""));
+    assertEquals(DistanceMode.TRIP, repo.loadSettings().lastDistanceMode());
+
+    fillUps.deleteFillUp(second.fillUp().id());
+    assertEquals(2, fillUps.listComputedForVehicle(civic.id()).size());
+  }
+
+  private static FillUpDraft odometerDraft(
+      String vehicleId, LocalDate date, String odo, String ppg, String total) {
+    return new FillUpDraft(
+        vehicleId,
+        date,
+        DistanceMode.ODOMETER,
+        new BigDecimal(odo),
+        null,
+        new BigDecimal("10.000"),
+        ppg == null ? null : new BigDecimal(ppg),
+        total == null ? null : new BigDecimal(total),
+        FuelGrade.REGULAR_87,
+        "Shell",
+        "");
+  }
+}

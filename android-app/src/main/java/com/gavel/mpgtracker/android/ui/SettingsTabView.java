@@ -109,8 +109,7 @@ public final class SettingsTabView {
         lightBtn.isChecked()
             ? ThemeMode.LIGHT
             : darkBtn.isChecked() ? ThemeMode.DARK : ThemeMode.SYSTEM;
-    AppSettings current = app.settings();
-    app.updateSettings(new AppSettings(mode, current.keepScreenOn(), current.lastActiveTabIndex()));
+    app.updateSettings(app.settings().withThemeMode(mode));
     onSettingsChanged.run();
   }
 
@@ -118,9 +117,7 @@ public final class SettingsTabView {
     if (binding) {
       return;
     }
-    AppSettings current = app.settings();
-    app.updateSettings(
-        new AppSettings(current.themeMode(), keepAwake, current.lastActiveTabIndex()));
+    app.updateSettings(app.settings().withKeepScreenOn(keepAwake));
     onSettingsChanged.run();
   }
 

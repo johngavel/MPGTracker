@@ -59,8 +59,9 @@ class JsonStoreAndServiceTest {
   void jsonStore_recoversFromBackupAndRejectsFutureSchema(@TempDir Path tempDir)
       throws IOException {
     LocalRepository repo = new LocalRepository(tempDir);
-    repo.saveSettings(new AppSettings(ThemeMode.DARK, true, 1));
-    repo.saveSettings(new AppSettings(ThemeMode.LIGHT, false, 2));
+    repo.saveSettings(AppSettings.defaults().withThemeMode(ThemeMode.DARK).withKeepScreenOn(true));
+    repo.saveSettings(
+        AppSettings.defaults().withThemeMode(ThemeMode.LIGHT).withKeepScreenOn(false));
 
     Path settingsFile = tempDir.resolve(AppConstants.SETTINGS_FILE);
     Files.writeString(settingsFile, "{corrupt json", StandardCharsets.UTF_8);

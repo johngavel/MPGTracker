@@ -15,11 +15,11 @@ Local task list and backlog for the **MPG Tracker** Android project.
 - [x] Finalize `docs/REQUIREMENTS.md`, `docs/DESIGN.md`, `docs/TRACEABILITY_MATRIX.md`, `docs/IMPLEMENTATION_PLAN.md`, and `docs/TEST_PLAN.md` for MPG Tracker v1.
 
 ## Phase 2 — Domain Core (`mpg-core`)
-- [ ] Implement domain models (`Vehicle`, `FillUp`, `DistanceMode`, `FuelGrade`, `ComputedFillUp`, `VehicleStats`, `TrendSeries`, updated `AppSettings`) and remove starter `SampleItem`.
-- [ ] Implement `MpgCalculator` (`BigDecimal` precision, odometer/trip delta, baseline handling, live preview, weighted averages, trend series).
-- [ ] Extend `LocalRepository` (`vehicles.json`, `fillups.json`, `settings.json`) and implement `Clock`-injected `VehicleService` and `FillUpService`.
-- [ ] Implement `CsvTransferService` (RFC 4180 export and transactional import with deduplication and row-level errors).
-- [ ] Write JUnit 6 unit tests (`MpgCalculatorTest`, `VehicleServiceTest`, `FillUpServiceTest`, `CsvTransferServiceTest`, `JsonStoreAndServiceTest`) and pass `./ci.sh`.
+- [x] Implement domain models (`Vehicle`, `FillUp`, `DistanceMode`, `FuelGrade`, `ComputedFillUp`, `VehicleStats`, `TrendSeries`, updated `AppSettings`). *(Starter `SampleItem` kept until Phase 3 replaces starter tabs.)*
+- [x] Implement `MpgCalculator` and `TrendAnalytics` (`BigDecimal` precision, `XX.XX9` auto-9 normalization, odometer/trip delta, baseline handling, live preview, weighted averages, trend series).
+- [x] Extend `LocalRepository` (`vehicles.json`, `fillups.json`, `settings.json`) and implement `Clock`-injected `VehicleService` and `FillUpService`.
+- [x] Implement `CsvCodec` and `CsvTransferService` (RFC 4180 export and transactional import with deduplication and row-level errors).
+- [x] Write JUnit 6 unit tests (`MpgCalculatorTest`, `VehicleServiceTest`, `FillUpServiceTest`, `CsvTransferServiceTest`, `JsonStoreAndServiceTest`) and pass `./ci.sh`.
 
 ## Phase 3 — Android Views UI (`android-app`)
 - [ ] Implement 5-tab `MainActivity` shell (**Log** cold-start default, **Dashboard**, **History**, **Trends**, **Settings**), active vehicle switcher, and SAF CSV launchers.
