@@ -102,6 +102,30 @@ public final class MpgCalculator {
   }
 
   /**
+   * Computes fuel volume in US gallons ({@code totalCost / pricePerGallon}) rounded {@code HALF_UP}
+   * to 3 decimals ({@code XX.XXX}).
+   *
+   * @param pricePerGallon strictly positive price per gallon in USD
+   * @param totalCost strictly positive total fill-up cost in USD
+   * @return validated fuel volume in US gallons
+   */
+  public static BigDecimal computeGallons(BigDecimal pricePerGallon, BigDecimal totalCost) {
+    Objects.requireNonNull(pricePerGallon, "pricePerGallon");
+    Objects.requireNonNull(totalCost, "totalCost");
+    if (pricePerGallon.compareTo(BigDecimal.ZERO) <= 0) {
+      throw new IllegalArgumentException("pricePerGallon must be > 0");
+    }
+    BigDecimal gallons =
+        totalCost.divide(pricePerGallon, AppConstants.GALLONS_SCALE, AppConstants.ROUNDING);
+    return ValidationUtils.requireDecimalInRange(
+        gallons,
+        AppConstants.MIN_GALLONS,
+        AppConstants.MAX_GALLONS,
+        AppConstants.GALLONS_SCALE,
+        "gallons");
+  }
+
+  /**
    * Sorts fill-ups in deterministic chronological order.
    *
    * @param fillUps unsorted fill-ups
@@ -133,9 +157,31 @@ public final class MpgCalculator {
         lastOdometer = fillUp.odometerMiles();
       } else {
         result.add(computeWithDistance(fillUp, fillUp.tripMiles()));
+        if (lastOdometer != null) {
+          lastOdometer = lastOdometer.add(fillUp.tripMiles());
+        }
       }
     }
     return List.copyOf(result);
+  }
+
+  /**
+   * Computes the latest running odometer reading for a vehicle, advancing it by {@code tripMiles}
+   * on subsequent {@link DistanceMode#TRIP} entries whenever a prior odometer baseline exists.
+   *
+   * @param vehicleFillUps fill-ups belonging to one vehicle
+   * @return latest running odometer miles, or null if no odometer baseline exists yet
+   */
+  public static BigDecimal latestOdometer(List<FillUp> vehicleFillUps) {
+    BigDecimal running = null;
+    for (FillUp entry : sortChronological(vehicleFillUps)) {
+      if (entry.distanceMode() == DistanceMode.ODOMETER && entry.odometerMiles() != null) {
+        running = entry.odometerMiles();
+      } else if (running != null && entry.tripMiles() != null) {
+        running = running.add(entry.tripMiles());
+      }
+    }
+    return running;
   }
 
   private static ComputedFillUp computeOdometerEntry(FillUp fillUp, BigDecimal previousOdometer) {
@@ -176,14 +222,45 @@ public final class MpgCalculator {
     if (draft == null || draft.distanceMode() == null) {
       return FillUpEstimate.invalid("");
     }
-    if (draft.gallons() == null
-        || draft.gallons().compareTo(AppConstants.MIN_GALLONS) < 0
-        || draft.gallons().compareTo(AppConstants.MAX_GALLONS) > 0) {
+    BigDecimal gallons = resolvePreviewGallons(draft);
+    if (gallons == null
+        || gallons.compareTo(AppConstants.MIN_GALLONS) < 0
+        || gallons.compareTo(AppConstants.MAX_GALLONS) > 0) {
       return FillUpEstimate.invalid("Enter gallons (0.001–99.999)");
     }
-    return draft.distanceMode() == DistanceMode.ODOMETER
-        ? previewOdometer(draft, previousOdometer)
-        : previewTrip(draft);
+    FillUpDraft normalized =
+        draft.gallons() != null
+            ? draft
+            : new FillUpDraft(
+                draft.vehicleId(),
+                draft.date(),
+                draft.distanceMode(),
+                draft.odometerMiles(),
+                draft.tripMiles(),
+                gallons,
+                draft.pricePerGallon(),
+                draft.totalCost(),
+                draft.fuelGrade(),
+                draft.station(),
+                draft.notes());
+    return normalized.distanceMode() == DistanceMode.ODOMETER
+        ? previewOdometer(normalized, previousOdometer)
+        : previewTrip(normalized);
+  }
+
+  private static BigDecimal resolvePreviewGallons(FillUpDraft draft) {
+    if (draft.gallons() != null) {
+      return draft.gallons();
+    }
+    if (draft.pricePerGallon() != null
+        && draft.totalCost() != null
+        && draft.pricePerGallon().compareTo(BigDecimal.ZERO) > 0
+        && draft.totalCost().compareTo(BigDecimal.ZERO) > 0) {
+      return draft
+          .totalCost()
+          .divide(draft.pricePerGallon(), AppConstants.GALLONS_SCALE, AppConstants.ROUNDING);
+    }
+    return null;
   }
 
   private static FillUpEstimate previewOdometer(FillUpDraft draft, BigDecimal previousOdometer) {

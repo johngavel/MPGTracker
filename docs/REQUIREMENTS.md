@@ -30,8 +30,8 @@
 
 ### 2.1 Navigation & App Shell
 
-#### `REQ-2.1.1` Startup Quick-Entry Shell, Active Vehicle Switcher & Tab Navigation
-- Provide a single-activity Material 3 shell (`activity_main.xml`) with top `MaterialToolbar`, an active vehicle selector (allowing one-tap switching between non-archived vehicles), and bottom navigation tabs:
+#### `REQ-2.1.1` Startup Quick-Entry Shell & Tab Navigation
+- Provide a single-activity Material 3 shell (`activity_main.xml`) with top `MaterialToolbar` and bottom navigation tabs (without a redundant global vehicle-switcher bar, since each screen exposes direct inline vehicle **Nickname** buttons or per-vehicle cards):
   - **Log** *(default startup tab)* — streamlined fill-up entry form so the user can open the app, input fuel data, and confirm immediately without navigating through menus.
   - **Dashboard** — active vehicle summary metrics.
   - **History** — chronological fill-up history with tap-to-edit and delete.
@@ -61,13 +61,12 @@
 #### `REQ-2.3.1` Startup Quick-Entry Screen & Fill-Up Editing
 - Provide an ultra-minimal, fast-entry form directly on the startup **Log** tab for adding new fill-ups, and an edit flow accessible from **History** for editing or deleting existing fill-ups.
 - **Startup Log screen layout (top to bottom):**
-  1. **Compact Vehicle & Summary Strip:** Active vehicle selector displaying the vehicle's **Nickname** as the primary label, plus a 1-line summary showing the active vehicle's **Last MPG** and **Avg MPG** (or empty-state hint before the first fill-up).
+  1. **Single-Select Vehicle Nickname Buttons & Summary Strip:** A horizontal row of buttons—one per non-archived vehicle showing its **Nickname**—where exactly one vehicle is selected at a time and the active button is visually highlighted (`@color/accent`), followed by a 1-line summary showing the active vehicle's **Last MPG** and **Avg MPG** (or empty-state hint before the first fill-up).
   2. **Primary Visible Inputs (always shown, minimal scrolling):**
-     - **Distance input mode** (segmented toggle, defaults to last-used mode):
-       - **Odometer (`ODOMETER`):** current odometer reading in miles (displaying the previous odometer reading as a helper hint); distance driven is automatically derived from the immediately preceding odometer reading for that vehicle.
-       - **Trip Distance (`TRIP`):** direct trip miles driven since the last fill-up (useful for a first fill-up or when odometer tracking was skipped).
-     - **Fuel volume:** US gallons (`> 0`, up to 3 decimal places).
-     - **Fuel cost (USD):** side-by-side **Price per gallon (`$/gal`)** and **Total cost (`$`)** fields; entering one automatically computes the other (`totalCost = gallons × pricePerGallon`, rounded half-up to 2 decimal places for total cost and 3 decimal places for price per gallon). Both fields remain editable.
+     - **Distance input mode** (segmented toggle, **Trip** primary/default on fresh install, remembering last-used mode):
+       - **Trip Distance (`TRIP`, default):** direct trip miles driven since the last fill-up (`XXX.X`).
+       - **Odometer (`ODOMETER`, secondary):** current odometer reading in miles (`XXXXXX.X`, displaying the previous odometer reading as a helper hint); distance driven is automatically derived from the immediately preceding odometer reading for that vehicle.
+     - **Fuel volume & cost (3-way auto-derivation):** **Gallons** (`XX.XXX`), **Price per gallon (`$/gal`, `XX.XX9`)**, and **Total cost (`$`, `XXX.XX`)**. Entering any **two** of the three automatically derives the third (`totalCost = gallons × pricePerGallon`, `pricePerGallon = totalCost / gallons`, or `gallons = totalCost / pricePerGallon`, rounded `HALF_UP` to exact scales). All three fields remain editable.
   3. **Collapsible "More details" section (collapsed by default):**
      - **Date** (`LocalDate`, defaults to today via injectable `Clock`, user-editable)
      - **Fuel grade:** `Unspecified`, `Regular (87)`, `Mid-Grade (89)`, `Premium (91/93)`, `Diesel`, or `E85`
@@ -81,6 +80,7 @@
   - `mpg = distanceMiles / gallons` whenever `distanceMiles > 0` and `gallons > 0`.
   - `costPerMile = totalCost / distanceMiles` whenever `distanceMiles > 0` and `totalCost > 0`.
   - For an `ODOMETER` entry with no prior odometer baseline on that vehicle, store it as the baseline entry with `distanceMiles = null` and `mpg = null` (displayed as `Baseline` / `—` in the UI).
+  - When a `TRIP` entry follows a prior odometer reading, advance the vehicle's running odometer by `tripMiles` so switching seamlessly back to `ODOMETER` derives the exact delta from the updated running odometer.
   - When an existing `ODOMETER` entry is added out of order, edited, or deleted, automatically recompute the derived distance, MPG, and cost/mile for affected subsequent entries of that vehicle.
   - Reject invalid inputs with clear field-level validation messages: non-positive gallons, negative cost/price, negative odometer, non-positive trip miles, `ODOMETER` reading less than or equal to the immediately preceding odometer entry for that vehicle, or `NaN`/infinite numeric values.
 
@@ -114,17 +114,18 @@
 ### 2.4 Dashboard Analytics & Trend Charts
 
 #### `REQ-2.4.1` Dashboard Summary Metrics
-- Display summary statistics for the active vehicle computed in `:mpg-core`:
+- Display all non-archived vehicles on the **Dashboard** tab, collecting each vehicle's fuel statistics into its own dedicated card headed by its **Nickname** (and optional year/make/model subtitle), computed in `:mpg-core`:
   - **Last Fill-Up MPG** and delta vs. overall average (e.g., `+1.8 MPG` / `-0.9 MPG`)
   - **Overall Average MPG** (weighted: `totalTrackedMiles / totalTrackedGallons` across entries with valid distance)
   - **Recent Average MPG** (rolling weighted average of the last 5 entries with valid distance)
   - **Best MPG** and **Worst MPG**
   - **Average Cost per Mile (`$/mi`)** and **Average Price per Gallon (`$/gal`)**
   - **Totals:** Total fuel spend (`$`), total gallons (`gal`), total tracked miles (`mi`), and fill-up count
-- When no vehicles or no fill-ups exist, display a clear empty state with a primary action button to add a vehicle or log the first fill-up.
+- When no vehicles exist, display a clear empty state; when a vehicle has no fill-ups yet, display a compact empty hint inside its card.
 
 #### `REQ-2.4.2` Offline MPG & Cost Trend Charts
-- Provide a **Trends** tab with a custom native Android `View`/Canvas chart (zero network or WebView dependencies; fully renderable in headless Robolectric `UiMockupTest`).
+- Provide a **Trends** tab with custom native Android `View`/Canvas charts (zero network or WebView dependencies; fully renderable in headless Robolectric `UiMockupTest`).
+- Display each vehicle separately in its own labeled chart card, and provide a horizontal vehicle filter bar (**All** plus one button per active vehicle **Nickname**) to view either all vehicles stacked separately or filter down to a single vehicle.
 - Support switching chart metric between:
   - **MPG Trend** (fill-up MPG over time with a dashed overall-average reference line)
   - **Cost Trend** (toggleable between `$/gal` and `$/mi` over time)

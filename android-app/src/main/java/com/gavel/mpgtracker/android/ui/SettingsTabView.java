@@ -13,80 +13,104 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.core.content.ContextCompat;
 import com.gavel.mpgtracker.R;
 import com.gavel.mpgtracker.android.app.MPGTrackerApp;
 import com.gavel.mpgtracker.core.model.AppSettings;
 import com.gavel.mpgtracker.core.model.ThemeMode;
+import com.gavel.mpgtracker.core.model.Vehicle;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
+import java.io.IOException;
+import java.util.List;
 
-/** Starter Settings tab managing theme selection, wake lock, and About / Diagnostic Logs. */
+/** Settings tab managing vehicles, offline CSV transfer, theme, wake lock, and diagnostics. */
 public final class SettingsTabView {
 
-  private static final int OUTER_PADDING_DP = 16;
-  private static final int CARD_PADDING_DP = 16;
-  private static final int SECTION_GAP_DP = 12;
-  private static final int HEADING_SP = 17;
-  private static final int LABEL_SP = 13;
+  private static final int OUTER_PAD_DP = 14;
+  private static final int GAP_DP = 10;
+  private static final int SMALL_GAP_DP = 4;
+
+  /** Callbacks from Settings into {@link com.gavel.mpgtracker.android.MainActivity}. */
+  public interface HostActions {
+    /** Called when theme, wake lock, or vehicle list changes. */
+    void onStateChanged();
+
+    /** Opens the About &amp; Diagnostic Logs dialog. */
+    void onShowAbout();
+
+    /** Launches SAF document creation to export the active vehicle's CSV. */
+    void onExportActiveCsv();
+
+    /** Launches SAF document creation to export all vehicles' CSV. */
+    void onExportAllCsv();
+
+    /** Launches SAF document picker to import a CSV file. */
+    void onImportCsv();
+  }
 
   private final Context context;
   private final MPGTrackerApp app;
-  private final Runnable onSettingsChanged;
+  private final HostActions host;
   private final ScrollView root;
-  private final RadioGroup themeGroup;
+  private final LinearLayout vehiclesListContainer;
   private final RadioButton systemBtn;
   private final RadioButton lightBtn;
   private final RadioButton darkBtn;
   private final MaterialSwitch keepAwakeSwitch;
   private boolean binding;
 
-  public SettingsTabView(
-      Context context, MPGTrackerApp app, Runnable onSettingsChanged, Runnable onShowAbout) {
+  /**
+   * Builds the Settings tab view.
+   *
+   * @param context Android context
+   * @param app application service container
+   * @param host host activity callbacks
+   */
+  public SettingsTabView(Context context, MPGTrackerApp app, HostActions host) {
     this.context = context;
     this.app = app;
-    this.onSettingsChanged = onSettingsChanged;
+    this.host = host;
     this.root = new ScrollView(context);
 
     LinearLayout column = new LinearLayout(context);
     column.setOrientation(LinearLayout.VERTICAL);
-    int pad = dp(OUTER_PADDING_DP);
+    int pad = UiHelper.dp(context, OUTER_PAD_DP);
     column.setPadding(pad, pad, pad, pad);
 
-    LinearLayout card = createCard();
-    card.addView(createHeading(context.getString(R.string.settings_heading)));
-    card.addView(createLabel(context.getString(R.string.settings_theme_label)));
+    this.vehiclesListContainer = new LinearLayout(context);
+    vehiclesListContainer.setOrientation(LinearLayout.VERTICAL);
+    column.addView(buildVehiclesCard());
+    column.addView(buildCsvCard());
 
-    this.themeGroup = new RadioGroup(context);
+    RadioGroup themeGroup = new RadioGroup(context);
     this.systemBtn = addThemeRadio(themeGroup, R.string.settings_theme_system);
     this.lightBtn = addThemeRadio(themeGroup, R.string.settings_theme_light);
     this.darkBtn = addThemeRadio(themeGroup, R.string.settings_theme_dark);
     themeGroup.setOnCheckedChangeListener((g, id) -> saveThemeFromRadios());
-    card.addView(themeGroup);
 
     this.keepAwakeSwitch = new MaterialSwitch(context);
     keepAwakeSwitch.setText(R.string.settings_keep_screen_on);
     keepAwakeSwitch.setOnCheckedChangeListener((b, checked) -> saveKeepAwake(checked));
-    card.addView(keepAwakeSwitch);
+    column.addView(buildAppearanceCard(themeGroup));
 
-    MaterialButton aboutBtn = new MaterialButton(context);
-    aboutBtn.setText(R.string.settings_about_cta);
-    aboutBtn.setOnClickListener(v -> onShowAbout.run());
-    LinearLayout.LayoutParams btnLp =
-        new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-    btnLp.topMargin = dp(SECTION_GAP_DP);
-    card.addView(aboutBtn, btnLp);
-
-    column.addView(card);
     root.addView(column);
   }
 
+  /**
+   * Returns the root view of this tab.
+   *
+   * @return tab root view
+   */
   public View view() {
     return root;
   }
 
+  /** Refreshes vehicle rows and persisted appearance/device toggles. */
   public void render() {
+    renderVehicleRows();
     binding = true;
     try {
       AppSettings current = app.settings();
@@ -101,6 +125,147 @@ public final class SettingsTabView {
     }
   }
 
+  private LinearLayout buildVehiclesCard() {
+    LinearLayout card = UiHelper.createCard(context, 0);
+    card.addView(
+        UiHelper.createHeading(context, context.getString(R.string.settings_vehicles_heading)));
+    card.addView(vehiclesListContainer);
+    MaterialButton addBtn = new MaterialButton(context);
+    addBtn.setText(R.string.settings_add_vehicle_cta);
+    addBtn.setOnClickListener(
+        v ->
+            VehicleEditorDialog.show(
+                context,
+                app,
+                null,
+                () -> {
+                  render();
+                  host.onStateChanged();
+                }));
+    card.addView(addBtn, marginTop(GAP_DP));
+    return card;
+  }
+
+  private void renderVehicleRows() {
+    vehiclesListContainer.removeAllViews();
+    try {
+      List<Vehicle> all = app.vehicleService().listAll();
+      for (Vehicle vehicle : all) {
+        vehiclesListContainer.addView(buildVehicleRow(vehicle));
+      }
+    } catch (IOException ex) {
+      app.logManager().log("ERROR", "Failed loading vehicles in Settings: " + ex.getMessage());
+    }
+  }
+
+  private LinearLayout buildVehicleRow(Vehicle vehicle) {
+    LinearLayout row = new LinearLayout(context);
+    row.setOrientation(LinearLayout.VERTICAL);
+    row.setPadding(0, UiHelper.dp(context, GAP_DP), 0, UiHelper.dp(context, SMALL_GAP_DP));
+
+    String title =
+        vehicle.archived()
+            ? vehicle.nickname() + " (" + context.getString(R.string.vehicle_archived_badge) + ")"
+            : vehicle.nickname();
+    TextView nameTv = new TextView(context);
+    nameTv.setText(title);
+    nameTv.setTextColor(ContextCompat.getColor(context, R.color.text_primary));
+    row.addView(nameTv);
+
+    String secondary = vehicle.secondaryDescription();
+    if (!secondary.isEmpty()) {
+      row.addView(UiHelper.createMuted(context, secondary));
+    }
+
+    LinearLayout actions = new LinearLayout(context);
+    actions.setOrientation(LinearLayout.HORIZONTAL);
+    actions.addView(textBtn(R.string.action_edit, () -> editVehicle(vehicle)));
+    actions.addView(
+        textBtn(
+            vehicle.archived() ? R.string.vehicle_unarchive : R.string.vehicle_archive,
+            () -> toggleArchive(vehicle)));
+    actions.addView(textBtn(R.string.action_delete, () -> confirmDeleteVehicle(vehicle)));
+    row.addView(actions);
+    return row;
+  }
+
+  private void editVehicle(Vehicle vehicle) {
+    VehicleEditorDialog.show(
+        context,
+        app,
+        vehicle,
+        () -> {
+          render();
+          host.onStateChanged();
+        });
+  }
+
+  private void toggleArchive(Vehicle vehicle) {
+    try {
+      app.vehicleService().setArchived(vehicle.id(), !vehicle.archived());
+      render();
+      host.onStateChanged();
+    } catch (IOException ex) {
+      Toast.makeText(context, ex.getMessage(), Toast.LENGTH_LONG).show();
+    }
+  }
+
+  private void confirmDeleteVehicle(Vehicle vehicle) {
+    try {
+      int count = app.vehicleService().countFillUpsForVehicle(vehicle.id());
+      new MaterialAlertDialogBuilder(context)
+          .setTitle(context.getString(R.string.vehicle_delete_title, vehicle.nickname()))
+          .setMessage(
+              context
+                  .getResources()
+                  .getQuantityString(
+                      R.plurals.vehicle_delete_message, count, vehicle.nickname(), count))
+          .setPositiveButton(
+              R.string.action_delete,
+              (d, w) -> {
+                try {
+                  app.vehicleService().deleteVehicle(vehicle.id());
+                  render();
+                  host.onStateChanged();
+                } catch (IOException ex) {
+                  Toast.makeText(context, ex.getMessage(), Toast.LENGTH_LONG).show();
+                }
+              })
+          .setNegativeButton(R.string.action_cancel, null)
+          .show();
+    } catch (IOException ex) {
+      Toast.makeText(context, ex.getMessage(), Toast.LENGTH_LONG).show();
+    }
+  }
+
+  private LinearLayout buildCsvCard() {
+    LinearLayout card = UiHelper.createCard(context, GAP_DP);
+    card.addView(UiHelper.createHeading(context, context.getString(R.string.settings_csv_heading)));
+    card.addView(
+        outlinedBtn(R.string.settings_export_active_cta, host::onExportActiveCsv),
+        marginTop(GAP_DP));
+    card.addView(
+        outlinedBtn(R.string.settings_export_all_cta, host::onExportAllCsv), marginTop(GAP_DP / 2));
+    card.addView(
+        outlinedBtn(R.string.settings_import_csv_cta, host::onImportCsv), marginTop(GAP_DP / 2));
+    return card;
+  }
+
+  private LinearLayout buildAppearanceCard(RadioGroup themeGroup) {
+    LinearLayout card = UiHelper.createCard(context, GAP_DP);
+    card.addView(UiHelper.createHeading(context, context.getString(R.string.settings_heading)));
+    card.addView(
+        UiHelper.createMuted(context, context.getString(R.string.settings_theme_label)),
+        marginTop(GAP_DP / 2));
+    card.addView(themeGroup);
+    card.addView(keepAwakeSwitch);
+    MaterialButton aboutBtn = new MaterialButton(context);
+    aboutBtn.setText(R.string.settings_about_cta);
+    aboutBtn.setOnClickListener(v -> host.onShowAbout());
+    card.addView(aboutBtn, marginTop(GAP_DP));
+    return card;
+  }
+
   private void saveThemeFromRadios() {
     if (binding) {
       return;
@@ -110,7 +275,7 @@ public final class SettingsTabView {
             ? ThemeMode.LIGHT
             : darkBtn.isChecked() ? ThemeMode.DARK : ThemeMode.SYSTEM;
     app.updateSettings(app.settings().withThemeMode(mode));
-    onSettingsChanged.run();
+    host.onStateChanged();
   }
 
   private void saveKeepAwake(boolean keepAwake) {
@@ -118,7 +283,7 @@ public final class SettingsTabView {
       return;
     }
     app.updateSettings(app.settings().withKeepScreenOn(keepAwake));
-    onSettingsChanged.run();
+    host.onStateChanged();
   }
 
   private RadioButton addThemeRadio(RadioGroup group, int labelRes) {
@@ -130,34 +295,27 @@ public final class SettingsTabView {
     return btn;
   }
 
-  private LinearLayout createCard() {
-    LinearLayout card = new LinearLayout(context);
-    card.setOrientation(LinearLayout.VERTICAL);
-    card.setBackgroundResource(R.drawable.bg_card);
-    int pad = dp(CARD_PADDING_DP);
-    card.setPadding(pad, pad, pad, pad);
-    return card;
+  private MaterialButton outlinedBtn(int textRes, Runnable action) {
+    MaterialButton btn =
+        new MaterialButton(
+            context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+    btn.setText(textRes);
+    btn.setOnClickListener(v -> action.run());
+    return btn;
   }
 
-  private TextView createHeading(String text) {
-    TextView tv = new TextView(context);
-    tv.setText(text);
-    tv.setTextSize(HEADING_SP);
-    tv.setTextColor(ContextCompat.getColor(context, R.color.text_primary));
-    tv.setTypeface(tv.getTypeface(), android.graphics.Typeface.BOLD);
-    return tv;
+  private MaterialButton textBtn(int textRes, Runnable action) {
+    MaterialButton btn = new MaterialButton(context, null, android.R.attr.borderlessButtonStyle);
+    btn.setText(textRes);
+    btn.setOnClickListener(v -> action.run());
+    return btn;
   }
 
-  private TextView createLabel(String text) {
-    TextView tv = new TextView(context);
-    tv.setText(text);
-    tv.setTextSize(LABEL_SP);
-    tv.setTextColor(ContextCompat.getColor(context, R.color.text_muted));
-    tv.setPadding(0, dp(SECTION_GAP_DP), 0, dp(SECTION_GAP_DP / 2));
-    return tv;
-  }
-
-  private int dp(int value) {
-    return Math.round(value * context.getResources().getDisplayMetrics().density);
+  private LinearLayout.LayoutParams marginTop(int dpVal) {
+    LinearLayout.LayoutParams lp =
+        new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    lp.topMargin = UiHelper.dp(context, dpVal);
+    return lp;
   }
 }

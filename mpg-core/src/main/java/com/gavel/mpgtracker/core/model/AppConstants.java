@@ -105,9 +105,6 @@ public final class AppConstants {
   /** Default file name for persisted fill-ups. */
   public static final String FILLUPS_FILE = "fillups.json";
 
-  /** Default file name for persisted starter sample items (removed in Phase 3). */
-  public static final String ITEMS_FILE = "items.json";
-
   /** Default file name for persisted application settings. */
   public static final String SETTINGS_FILE = "app-settings.json";
 

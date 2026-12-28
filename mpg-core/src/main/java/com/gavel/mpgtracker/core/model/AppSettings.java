@@ -27,7 +27,7 @@ public record AppSettings(
     lastActiveTabIndex = Math.max(0, lastActiveTabIndex);
     activeVehicleId =
         activeVehicleId == null || activeVehicleId.isBlank() ? null : activeVehicleId.trim();
-    lastDistanceMode = lastDistanceMode == null ? DistanceMode.ODOMETER : lastDistanceMode;
+    lastDistanceMode = lastDistanceMode == null ? DistanceMode.TRIP : lastDistanceMode;
   }
 
   /**
@@ -36,7 +36,7 @@ public record AppSettings(
    * @return default settings instance
    */
   public static AppSettings defaults() {
-    return new AppSettings(ThemeMode.SYSTEM, false, 0, null, DistanceMode.ODOMETER);
+    return new AppSettings(ThemeMode.SYSTEM, false, 0, null, DistanceMode.TRIP);
   }
 
   /**

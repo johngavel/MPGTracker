@@ -11,7 +11,9 @@ import androidx.appcompat.app.AppCompatDelegate;
 import com.gavel.mpgtracker.core.BuildInfo;
 import com.gavel.mpgtracker.core.model.AppSettings;
 import com.gavel.mpgtracker.core.model.ThemeMode;
-import com.gavel.mpgtracker.core.service.SampleItemService;
+import com.gavel.mpgtracker.core.service.CsvTransferService;
+import com.gavel.mpgtracker.core.service.FillUpService;
+import com.gavel.mpgtracker.core.service.VehicleService;
 import com.gavel.mpgtracker.core.storage.LocalRepository;
 import java.io.IOException;
 import java.time.Clock;
@@ -20,25 +22,41 @@ import java.time.Clock;
 public final class MPGTrackerApp extends Application {
 
   private LocalRepository repository;
-  private SampleItemService itemService;
+  private VehicleService vehicleService;
+  private FillUpService fillUpService;
+  private CsvTransferService csvTransferService;
   private DiagnosticLogManager logManager;
   private AppSettings settings;
 
   @Override
   public void onCreate() {
     super.onCreate();
+    Clock clock = Clock.systemUTC();
     this.repository = new LocalRepository(AndroidPaths.dataDir(this));
-    this.itemService = new SampleItemService(repository, Clock.systemUTC());
+    this.vehicleService = new VehicleService(repository, clock);
+    this.fillUpService = new FillUpService(repository, clock);
+    this.csvTransferService = new CsvTransferService(repository, clock);
     this.logManager = new DiagnosticLogManager(AndroidPaths.logFile(this));
     this.settings = loadSettingsSafe();
     applyThemeMode(settings.themeMode());
     logManager.log("INFO", "App started v" + BuildInfo.version());
   }
 
+  /**
+   * Retrieves the singleton {@link MPGTrackerApp} from any {@link Context}.
+   *
+   * @param context Android context
+   * @return application instance
+   */
   public static MPGTrackerApp from(Context context) {
     return (MPGTrackerApp) context.getApplicationContext();
   }
 
+  /**
+   * Applies the selected Light/Dark/System Material 3 DayNight mode.
+   *
+   * @param mode theme preference
+   */
   public static void applyThemeMode(ThemeMode mode) {
     int nightMode =
         switch (mode) {
@@ -49,18 +67,57 @@ public final class MPGTrackerApp extends Application {
     AppCompatDelegate.setDefaultNightMode(nightMode);
   }
 
-  public SampleItemService itemService() {
-    return itemService;
+  /**
+   * Returns the multi-vehicle service.
+   *
+   * @return vehicle service
+   */
+  public VehicleService vehicleService() {
+    return vehicleService;
   }
 
+  /**
+   * Returns the fill-up and analytics service.
+   *
+   * @return fill-up service
+   */
+  public FillUpService fillUpService() {
+    return fillUpService;
+  }
+
+  /**
+   * Returns the offline CSV export/import service.
+   *
+   * @return CSV transfer service
+   */
+  public CsvTransferService csvTransferService() {
+    return csvTransferService;
+  }
+
+  /**
+   * Returns the rotating local diagnostic log manager.
+   *
+   * @return log manager
+   */
   public DiagnosticLogManager logManager() {
     return logManager;
   }
 
+  /**
+   * Reloads and returns the latest persisted {@link AppSettings}.
+   *
+   * @return current settings
+   */
   public AppSettings settings() {
+    this.settings = loadSettingsSafe();
     return settings;
   }
 
+  /**
+   * Persists and applies updated {@link AppSettings}.
+   *
+   * @param updated new settings
+   */
   public void updateSettings(AppSettings updated) {
     this.settings = updated;
     applyThemeMode(updated.themeMode());
@@ -69,13 +126,6 @@ public final class MPGTrackerApp extends Application {
     } catch (IOException ex) {
       logManager.log("ERROR", "Failed to save settings: " + ex.getMessage());
     }
-  }
-
-  public void recordLastTabIndex(int tabIndex) {
-    if (settings.lastActiveTabIndex() == tabIndex) {
-      return;
-    }
-    updateSettings(settings.withLastActiveTabIndex(tabIndex));
   }
 
   private AppSettings loadSettingsSafe() {

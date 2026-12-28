@@ -22,13 +22,13 @@ Local task list and backlog for the **MPG Tracker** Android project.
 - [x] Write JUnit 6 unit tests (`MpgCalculatorTest`, `VehicleServiceTest`, `FillUpServiceTest`, `CsvTransferServiceTest`, `JsonStoreAndServiceTest`) and pass `./ci.sh`.
 
 ## Phase 3 — Android Views UI (`android-app`)
-- [ ] Implement 5-tab `MainActivity` shell (**Log** cold-start default, **Dashboard**, **History**, **Trends**, **Settings**), active vehicle switcher, and SAF CSV launchers.
-- [ ] Implement startup `LogTabView` (Last/Avg MPG strip, inline first-vehicle prompt, Odometer/Trip + hint, Gallons, auto-linked `$/gal` & `Total $`, collapsible More details, live MPG preview, Save + reset).
-- [ ] Implement `DashboardTabView`, `HistoryTabView` + `FillUpListAdapter` + `EditFillUpDialog`.
-- [ ] Implement `TrendsTabView` + custom Canvas `TrendChartView` (MPG / `$/gal` / `$/mi` + window filters).
-- [ ] Implement `SettingsTabView` + `VehicleEditorDialog` (vehicle CRUD/archive/delete confirmation, CSV export/import, theme, wake lock, diagnostics).
-- [ ] Expand `MainActivityTest` and `UiMockupTest` to cover all 5 tabs and verify `android-app/build/mockups/*.png` via `./ci.sh`.
-- [ ] Update `docs/TRACEABILITY_MATRIX.md` statuses and resolve all open issues in `BUGS.md`.
+- [x] Implement 5-tab `MainActivity` shell (**Log** cold-start default, **Dashboard**, **History**, **Trends**, **Settings**), active vehicle switcher, and SAF CSV launchers.
+- [x] Implement startup `LogTabView` (Last/Avg MPG strip, inline first-vehicle prompt, Odometer/Trip + hint, Gallons, auto-linked `$/gal` & `Total $`, collapsible More details, live MPG preview, Save + reset).
+- [x] Implement `DashboardTabView`, `HistoryTabView` + `FillUpListAdapter` + `EditFillUpDialog`.
+- [x] Implement `TrendsTabView` + custom Canvas `TrendChartView` (MPG / `$/gal` / `$/mi` + window filters).
+- [x] Implement `SettingsTabView` + `VehicleEditorDialog` (vehicle CRUD/archive/delete confirmation, CSV export/import, theme, wake lock, diagnostics).
+- [x] Expand `MainActivityTest` and `UiMockupTest` to cover all 5 tabs and verify `android-app/build/mockups/*.png` via `./ci.sh`.
+- [x] Update `docs/TRACEABILITY_MATRIX.md` statuses and remove starter `SampleItem` files.
 
 ## Phase 4 — Release & Polish
 - [ ] Execute [TEST_PLAN.md](TEST_PLAN.md) on a physical Android device.

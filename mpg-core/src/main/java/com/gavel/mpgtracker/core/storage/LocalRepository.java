@@ -8,7 +8,6 @@ package com.gavel.mpgtracker.core.storage;
 import com.gavel.mpgtracker.core.model.AppConstants;
 import com.gavel.mpgtracker.core.model.AppSettings;
 import com.gavel.mpgtracker.core.model.FillUp;
-import com.gavel.mpgtracker.core.model.SampleItem;
 import com.gavel.mpgtracker.core.model.Vehicle;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -69,26 +68,6 @@ public final class LocalRepository {
    */
   public void saveFillUps(List<FillUp> fillUps) throws IOException {
     store.writeList(dataDir.resolve(AppConstants.FILLUPS_FILE), fillUps, FillUp.class);
-  }
-
-  /**
-   * Loads all persisted starter {@link SampleItem} entries.
-   *
-   * @return immutable list of items
-   * @throws IOException if storage cannot be read
-   */
-  public List<SampleItem> loadItems() throws IOException {
-    return store.readList(dataDir.resolve(AppConstants.ITEMS_FILE), SampleItem.class);
-  }
-
-  /**
-   * Atomically persists starter {@code items} to disk.
-   *
-   * @param items items to save
-   * @throws IOException if storage cannot be written
-   */
-  public void saveItems(List<SampleItem> items) throws IOException {
-    store.writeList(dataDir.resolve(AppConstants.ITEMS_FILE), items, SampleItem.class);
   }
 
   /**

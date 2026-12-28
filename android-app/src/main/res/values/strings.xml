@@ -2,28 +2,94 @@
 <!-- Copyright (c) 2026 John J. Gavel | SPDX-License-Identifier: MIT -->
 <resources>
   <string name="app_name">MPG Tracker</string>
-  <string name="tab_home">Home</string>
-  <string name="tab_items">Items</string>
+  <string name="tab_log">Log</string>
+  <string name="tab_dashboard">Dashboard</string>
+  <string name="tab_history">History</string>
+  <string name="tab_trends">Trends</string>
   <string name="tab_settings">Settings</string>
   <string name="menu_about">About &amp; Logs</string>
-  <string name="cd_toggle_item">Toggle item completion</string>
-  <string name="home_heading">Offline-First Android Starter</string>
-  <string name="home_subtitle">Pure-Java core, Material 3 DayNight Views, automated CI/CD, and headless Robolectric PNG mockups.</string>
-  <string name="home_cta_items">Open Starter Items</string>
-  <string name="home_card_status_title">Template Status</string>
-  <plurals name="home_status_summary">
-    <item quantity="one">Version %1$s • %2$d starter item (%3$d completed) stored locally offline.</item>
-    <item quantity="other">Version %1$s • %2$d starter items (%3$d completed) stored locally offline.</item>
+
+  <string name="vehicle_add_title">Add Vehicle</string>
+  <string name="vehicle_edit_title">Edit Vehicle</string>
+  <string name="vehicle_nickname_hint">Nickname (e.g., Daily Civic)</string>
+  <string name="vehicle_year_hint">Year (optional, e.g., 2022)</string>
+  <string name="vehicle_make_hint">Make (optional, e.g., Honda)</string>
+  <string name="vehicle_model_hint">Model (optional, e.g., Civic)</string>
+  <string name="vehicle_tank_hint">Tank Capacity gal (optional, XX.X)</string>
+  <string name="vehicle_notes_hint">Notes (optional)</string>
+  <string name="vehicle_create_first_title">Add Your First Vehicle</string>
+  <string name="vehicle_create_first_subtitle">Enter a short nickname to start logging fill-ups immediately.</string>
+  <string name="vehicle_create_cta">Create Vehicle</string>
+  <string name="vehicle_archive">Archive</string>
+  <string name="vehicle_unarchive">Unarchive</string>
+  <string name="vehicle_archived_badge">Archived</string>
+  <string name="vehicle_delete_title">Delete %1$s?</string>
+  <plurals name="vehicle_delete_message">
+    <item quantity="one">This will permanently remove %1$s and %2$d fill-up record. Consider archiving instead to preserve history.</item>
+    <item quantity="other">This will permanently remove %1$s and %2$d fill-up records. Consider archiving instead to preserve history.</item>
   </plurals>
-  <string name="items_empty_title">No items yet</string>
-  <string name="items_empty_subtitle">Add a starter item to verify local atomic JSON storage.</string>
-  <string name="items_add_cta">+ Add Sample Item</string>
-  <string name="items_new_section">Custom</string>
-  <string name="items_new_title">Sample item #%1$d</string>
-  <string name="items_new_tag">Local</string>
-  <string name="items_status_done">Completed</string>
-  <string name="items_status_due">Due %1$s</string>
-  <string name="items_status_undated">No due date</string>
+
+  <string name="log_summary_empty">No fill-ups yet for %1$s</string>
+  <string name="log_summary_stats">%1$s · Last: %2$s · Avg: %3$s</string>
+  <string name="log_mode_odometer">Odometer</string>
+  <string name="log_mode_trip">Trip</string>
+  <string name="log_odometer_hint">Odometer (XXXXXX.X)</string>
+  <string name="log_odometer_prev_hint">Odometer (prev: %1$s mi)</string>
+  <string name="log_trip_hint">Trip Miles (XXX.X)</string>
+  <string name="log_gallons_hint">Gallons (XX.XXX)</string>
+  <string name="log_ppg_hint">$/gal (XX.XX9)</string>
+  <string name="log_total_hint">Total $ (XXX.XX)</string>
+  <string name="log_more_details_show">More details ▾</string>
+  <string name="log_more_details_hide">Hide details ▴</string>
+  <string name="log_date_hint">Date (YYYY-MM-DD)</string>
+  <string name="log_grade_label">Fuel Grade</string>
+  <string name="log_station_hint">Station (optional)</string>
+  <string name="log_notes_hint">Notes (optional)</string>
+  <string name="log_preview_placeholder">Est. MPG: —</string>
+  <string name="log_preview_baseline">Baseline odometer entry (MPG calculated on next fill-up)</string>
+  <string name="log_preview_mpg">Est. %1$s MPG</string>
+  <string name="log_preview_mpg_cost">Est. %1$s MPG · %2$s/mi</string>
+  <string name="log_save_cta">Save Fill-Up</string>
+  <string name="log_saved_baseline">Saved baseline odometer entry (%1$s mi)</string>
+  <string name="log_saved_mpg">Saved fill-up: %1$s MPG (%2$s mi / %3$s gal)</string>
+
+  <string name="dashboard_empty_title">No Fuel Data Yet</string>
+  <string name="dashboard_empty_subtitle">Log your first fill-up on the Log tab to see MPG and spending stats.</string>
+  <string name="dashboard_overall_mpg_label">Overall Average</string>
+  <string name="dashboard_recent_mpg_label">Recent (Last 5)</string>
+  <string name="dashboard_best_worst_label">Best / Worst MPG</string>
+  <string name="dashboard_cost_mile_label">Avg Cost / Mile</string>
+  <string name="dashboard_avg_ppg_label">Avg Price / Gal</string>
+  <plurals name="dashboard_totals_body">
+    <item quantity="one">%1$d fill-up · %2$s mi · %3$s gal · %4$s total</item>
+    <item quantity="other">%1$d fill-ups · %2$s mi · %3$s gal · %4$s total</item>
+  </plurals>
+
+  <string name="history_empty_title">No Fill-Ups Recorded</string>
+  <string name="history_empty_subtitle">Saved fill-ups for the active vehicle will appear here grouped by month.</string>
+  <string name="history_baseline_badge">Baseline</string>
+  <string name="history_mpg_badge">%1$s MPG</string>
+  <string name="history_edit_title">Edit Fill-Up</string>
+  <string name="history_delete_cta">Delete</string>
+  <string name="history_delete_confirm_title">Delete Fill-Up?</string>
+  <string name="history_delete_confirm_msg">Remove fill-up on %1$s? Subsequent odometer MPG values will recompute automatically.</string>
+
+  <string name="trends_filter_all">All</string>
+  <string name="trends_empty_title">Not Enough Data to Plot</string>
+  <string name="trends_empty_subtitle">Log at least 2 tracked fill-ups to view MPG and fuel cost trends.</string>
+  <string name="trends_summary">Min: %1$s · Avg: %2$s · Max: %3$s</string>
+
+  <string name="settings_vehicles_heading">Vehicles</string>
+  <string name="settings_add_vehicle_cta">+ Add Vehicle</string>
+  <string name="settings_csv_heading">Offline CSV Data</string>
+  <string name="settings_export_active_cta">Export Active Vehicle CSV</string>
+  <string name="settings_export_all_cta">Export All Vehicles CSV</string>
+  <string name="settings_import_csv_cta">Import CSV</string>
+  <string name="settings_csv_export_ok">Exported CSV successfully</string>
+  <plurals name="settings_csv_import_ok">
+    <item quantity="one">Imported %1$d fill-up, skipped %2$d duplicates, created %3$d vehicles.</item>
+    <item quantity="other">Imported %1$d fill-ups, skipped %2$d duplicates, created %3$d vehicles.</item>
+  </plurals>
   <string name="settings_heading">Appearance &amp; Device</string>
   <string name="settings_theme_label">Theme Mode</string>
   <string name="settings_theme_system">System</string>
@@ -31,6 +97,11 @@
   <string name="settings_theme_dark">Dark</string>
   <string name="settings_keep_screen_on">Keep screen awake while open</string>
   <string name="settings_about_cta">About &amp; Diagnostic Logs</string>
+
+  <string name="action_save">Save</string>
+  <string name="action_cancel">Cancel</string>
+  <string name="action_delete">Delete</string>
+  <string name="action_edit">Edit</string>
   <string name="about_body">Version: %1$s\nLicense: MIT\n\nRecent Diagnostic Logs:\n%2$s</string>
   <string name="about_close">Close</string>
 </resources>

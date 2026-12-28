@@ -2,13 +2,21 @@
 <!-- Copyright (c) 2026 John J. Gavel | SPDX-License-Identifier: MIT -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
   <item
-      android:id="@+id/nav_home"
-      android:icon="@drawable/ic_tab_home"
-      android:title="@string/tab_home"/>
+      android:id="@+id/nav_log"
+      android:icon="@drawable/ic_tab_log"
+      android:title="@string/tab_log"/>
   <item
-      android:id="@+id/nav_items"
-      android:icon="@drawable/ic_tab_items"
-      android:title="@string/tab_items"/>
+      android:id="@+id/nav_dashboard"
+      android:icon="@drawable/ic_tab_dashboard"
+      android:title="@string/tab_dashboard"/>
+  <item
+      android:id="@+id/nav_history"
+      android:icon="@drawable/ic_tab_history"
+      android:title="@string/tab_history"/>
+  <item
+      android:id="@+id/nav_trends"
+      android:icon="@drawable/ic_tab_trends"
+      android:title="@string/tab_trends"/>
   <item
       android:id="@+id/nav_settings"
       android:icon="@drawable/ic_tab_settings"

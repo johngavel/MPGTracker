@@ -77,7 +77,7 @@ All domain types are immutable Java `record`s or `enum`s validating invariants o
 - **`ComputedFillUp`:** `fillUp`, `derivedDistanceMiles` (nullable), `mpg` (nullable), `costPerMile` (nullable), `baseline` (`boolean`).
 - **`VehicleStats`:** `fillUpCount`, `trackedFillUpCount`, `lastMpg`, `lastMpgDelta`, `overallAverageMpg`, `recentAverageMpg` (last 5 tracked entries), `bestMpg`, `worstMpg`, `averageCostPerMile`, `averagePricePerGallon`, `totalSpend`, `totalGallons`, `totalTrackedMiles`.
 - **`TrendWindow` / `TrendMetric` / `TrendPoint` / `TrendSeries`:** Windowed series (`LAST_10`, `LAST_25`, `THIS_YEAR`, `ALL_TIME`) for `MPG`, `PRICE_PER_GALLON`, and `COST_PER_MILE`, including precomputed `minValue`, `averageValue`, and `maxValue`.
-- **`AppSettings`:** `themeMode` (`SYSTEM`, `LIGHT`, `DARK`), `keepScreenOn` (`boolean`), `activeVehicleId` (nullable `String`), `lastDistanceMode` (`DistanceMode`, defaults to `ODOMETER`).
+- **`AppSettings`:** `themeMode` (`SYSTEM`, `LIGHT`, `DARK`), `keepScreenOn` (`boolean`), `activeVehicleId` (nullable `String`), `lastDistanceMode` (`DistanceMode`, defaults to `TRIP`).
 
 ### 2.2 `BigDecimal` Calculation & Ordering Rules (`MpgCalculator`, `REQ-2.3.2`, `REQ-2.4.1`, `REQ-3.3`)
 - **Chronological Ordering:** A vehicle's fill-ups are sorted ascending by `(date, createdAt, id)` before deriving odometer deltas; UI history reverses this list for display.
@@ -85,11 +85,12 @@ All domain types are immutable Java `record`s or `enum`s validating invariants o
   - For each `ODOMETER` entry, locate the most recent preceding `ODOMETER` entry for the same vehicle.
   - If none exists, mark `baseline = true` with `derivedDistanceMiles = null`, `mpg = null`, `costPerMile = null`.
   - Otherwise `derivedDistanceMiles = current.odometerMiles - previous.odometerMiles` (must be `> 0`; enforced on save/edit/import).
-- **Trip Distance:** For `TRIP` entries, `derivedDistanceMiles = tripMiles` (must be `> 0`).
+- **Trip Distance:** For `TRIP` entries, `derivedDistanceMiles = tripMiles` (must be `> 0`). When a prior running odometer exists for that vehicle, `TRIP` advances the running odometer by `tripMiles` so subsequent `ODOMETER` entries derive exact deltas.
 - **Auto-Linked Cost & `XX.XX9` Helpers (`REQ-2.3.4`):**
   - `normalizeManualPricePerGallon(String rawInput)` → if manually entered with exactly 2 decimal places (e.g., `"3.45"`), appends `"9"` (`3.459`), while preserving explicit 3-decimal inputs (e.g., `"3.450"`) and validating `0.000`–`99.999`.
   - `computeTotalCost(gallons, pricePerGallon)` → `gallons × pricePerGallon` rounded `HALF_UP` to scale `2` (validated `≤ 999.99`).
   - `computePricePerGallon(gallons, totalCost)` → `totalCost / gallons` rounded `HALF_UP` to scale `3` (validated `≤ 99.999`).
+  - `computeGallons(pricePerGallon, totalCost)` → `totalCost / pricePerGallon` rounded `HALF_UP` to scale `3` (validated `0.001`–`99.999`).
 - **Input Scope Constants (`AppConstants` / `ValidationUtils`, `REQ-2.3.4`):**
   - Odometer `0.0`–`999,999.9` (`XXXXXX.X`, scale `1`); Trip `0.1`–`999.9` (`XXX.X`, scale `1`); Gallons `0.001`–`99.999` (`XX.XXX`, scale `3`); Price/gal `0.000`–`99.999` (`XX.XX9`, scale `3`); Total cost `0.00`–`999.99` (`XXX.XX`, scale `2`); Tank capacity `1.0`–`99.9` (`XX.X`, scale `1`); Year `1900`–`2100`; Text limits: Nickname `1`–`30` chars, Make/Model/Station `≤ 50` chars, Notes `≤ 250` chars.
 - **MPG & Cost/Mile:**
@@ -113,15 +114,15 @@ All domain types are immutable Java `record`s or `enum`s validating invariants o
 
 ### 3.1 Startup & Navigation Flow
 - **5-Tab `BottomNavigationView`:** `Log` (startup default on cold launch), `Dashboard`, `History`, `Trends`, `Settings`. Configuration changes (rotations) preserve the currently selected tab via `savedInstanceState`.
-- **Top `MaterialToolbar`:** Shows app title / active vehicle quick-switcher dropdown and overflow menu (**About & Diagnostic Logs**). Switching the active vehicle refreshes the currently visible tab immediately.
+- **Top `MaterialToolbar`:** Shows app title and overflow menu (**About & Diagnostic Logs**). Vehicle selection is performed directly inline via highlighted vehicle **Nickname** buttons on **Log**, **History**, and **Trends** (while **Dashboard** shows all vehicles simultaneously in separate cards).
 
 ### 3.2 Screen Breakdown (Each Class `≤ 400` LOC, Methods `≤ 40` LOC)
 - **`LogTabView` (`REQ-2.1.1`, `REQ-2.3.1`):**
   - If no non-archived vehicle exists, shows a compact inline "Create your first vehicle" card right on the Log screen.
-  - Otherwise shows: (1) compact 1-line **Last MPG · Avg MPG** strip for the active vehicle, (2) **Odometer / Trip** toggle + numeric input with previous odometer helper hint, (3) **Gallons** input, (4) side-by-side auto-linked **$/gal** and **Total $** inputs, (5) collapsible **More details** panel (collapsed by default) containing **Date** picker/display (defaults to today), **Fuel Grade**, **Station**, and **Notes**, (6) **Live Estimate Preview** strip (`Est. XX.X MPG · $0.XX/mi` or `Baseline odometer entry`), and (7) primary **Save Fill-Up** button that persists atomically, shows a saved-MPG confirmation banner, refreshes the top strip/hint, and resets + re-collapses the form.
-- **`DashboardTabView` (`REQ-2.4.1`):** Material cards for Last MPG (+ delta vs. average), Overall/Recent-5/Best/Worst MPG, Average `$/mi` & `$/gal`, and Totals (spend, gallons, miles, fill-ups), plus an empty state when no fill-ups exist.
+  - Otherwise shows: (1) a single-select horizontal row of vehicle **Nickname** buttons with the active vehicle highlighted in `@color/accent`, (2) compact 1-line **Last MPG · Avg MPG** strip for the active vehicle, (3) **Trip / Odometer** toggle (**Trip** primary/default) + numeric input with previous odometer helper hint in Odometer mode, (4) **Gallons** input, (5) side-by-side auto-linked **$/gal** and **Total $** inputs, (6) collapsible **More details** panel (collapsed by default) containing **Date** picker/display (defaults to today), **Fuel Grade**, **Station**, and **Notes**, (7) **Live Estimate Preview** strip (`Est. XX.X MPG · $0.XX/mi` or `Baseline odometer entry`), and (8) primary **Save Fill-Up** button that persists atomically, shows a saved-MPG confirmation banner, refreshes the top strip/hint, and resets + re-collapses the form.
+- **`DashboardTabView` (`REQ-2.4.1`):** Displays all active vehicles, collecting each vehicle's fuel data into its own Material card headed by the vehicle's **Nickname** (Last MPG + delta vs. average, Overall/Recent-5/Best/Worst MPG, Average `$/mi` & `$/gal`, and Totals).
 - **`HistoryTabView` + `FillUpListAdapter` + `EditFillUpDialog` (`REQ-2.3.3`):** Month/Year sectioned `ListView`/`RecyclerView` reusing `item_section_header.xml` and `item_list_row.xml` with `≥ 48dp` touch targets, tap-to-edit modal dialog, and delete confirmation.
-- **`TrendsTabView` + `TrendChartView` (`REQ-2.4.2`):** Metric toggle (**MPG**, **$/gal**, **$/mi**), window selector (**Last 10**, **Last 25**, **This Year**, **All Time**), min/avg/max summary strip, and custom Canvas `TrendChartView` plotting line points, gridlines, axis labels, and a dashed average reference line (no network or WebView; renders cleanly in Robolectric Native Graphics).
+- **`TrendsTabView` + `TrendChartView` (`REQ-2.4.2`):** Horizontal vehicle filter bar (**All** + one highlighted button per active vehicle **Nickname**), metric toggle (**MPG**, **$/gal**, **$/mi**), window selector (**Last 10**, **Last 25**, **This Year**, **All Time**), and separate per-vehicle chart cards each containing the vehicle's **Nickname**, min/avg/max summary strip, and a custom Canvas `TrendChartView` plotting line points, gridlines, axis labels, and a dashed average reference line (no network or WebView; renders cleanly in Robolectric Native Graphics).
 - **`SettingsTabView` + `VehicleEditorDialog` (`REQ-2.2`, `REQ-2.5`, `REQ-2.6.1`):** Vehicle management list (Add, Edit, Archive/Unarchive, Delete with fill-up count confirmation), CSV Export Active / Export All / Import buttons wired to SAF launchers in `MainActivity`, Material 3 Theme selector (**System / Light / Dark**), **Keep screen awake** toggle, and **About & Diagnostic Logs**.
 
 ### 3.3 Theme & Accessibility

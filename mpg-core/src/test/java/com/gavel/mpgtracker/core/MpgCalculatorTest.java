@@ -62,9 +62,15 @@ class MpgCalculatorTest {
         MpgCalculator.computePricePerGallon(new BigDecimal("10.000"), new BigDecimal("34.59"));
     assertEquals(new BigDecimal("3.459"), ppg);
 
+    BigDecimal gal = MpgCalculator.computeGallons(new BigDecimal("3.459"), new BigDecimal("34.59"));
+    assertEquals(new BigDecimal("10.000"), gal);
+
     assertThrows(
         IllegalArgumentException.class,
         () -> MpgCalculator.computeTotalCost(new BigDecimal("99.000"), new BigDecimal("20.000")));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> MpgCalculator.computeGallons(BigDecimal.ZERO, new BigDecimal("34.59")));
   }
 
   @Test

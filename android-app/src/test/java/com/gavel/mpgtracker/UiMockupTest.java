@@ -17,12 +17,20 @@ import android.view.View;
 import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 import com.gavel.mpgtracker.android.MainActivity;
+import com.gavel.mpgtracker.android.app.MPGTrackerApp;
+import com.gavel.mpgtracker.core.model.DistanceMode;
+import com.gavel.mpgtracker.core.model.FillUpDraft;
+import com.gavel.mpgtracker.core.model.FuelGrade;
+import com.gavel.mpgtracker.core.model.Vehicle;
+import com.gavel.mpgtracker.core.model.VehicleDraft;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.LocalDate;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -36,9 +44,8 @@ import org.robolectric.shadows.ShadowLooper;
 /**
  * Headless XML-to-PNG layout mockup generator using Robolectric Native Graphics (Skia).
  *
- * <p>Renders the main XML layouts and populated {@link MainActivity} tabs at 1080x2400 (xxhdpi
- * phone) into {@code android-app/build/mockups/} for quick visual preview in VS Code without KVM or
- * an Android emulator.
+ * <p>Renders the main XML layouts and all 5 populated {@link MainActivity} tabs at 1080x2400
+ * (xxhdpi phone) into {@code android-app/build/mockups/} for quick visual preview in VS Code.
  */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -60,20 +67,23 @@ public class UiMockupTest {
     assertValidPng(renderFixedPhonePng(mainXml, backgroundColor, "activity_main.png"));
 
     View headerXml = inflater.inflate(R.layout.item_section_header, null, false);
-    ((TextView) headerXml.findViewById(R.id.text_section_title)).setText("Getting Started");
-    ((TextView) headerXml.findViewById(R.id.text_section_count)).setText("2");
+    ((TextView) headerXml.findViewById(R.id.text_section_title)).setText("December 2026");
+    ((TextView) headerXml.findViewById(R.id.text_section_count)).setText("3");
     assertValidPng(renderWrappedWidthPng(headerXml, backgroundColor, "item_section_header.png"));
 
     View rowXml = inflater.inflate(R.layout.item_list_row, null, false);
-    ((TextView) rowXml.findViewById(R.id.text_item_title))
-        .setText("Define domain specs in docs/REQUIREMENTS.md");
-    ((TextView) rowXml.findViewById(R.id.text_item_subtitle)).setText("Due 2026-12-29");
-    ((TextView) rowXml.findViewById(R.id.text_item_tag)).setText("Docs");
+    ((TextView) rowXml.findViewById(R.id.text_item_title)).setText("2026-12-27 · Costco");
+    ((TextView) rowXml.findViewById(R.id.text_item_subtitle))
+        .setText("342.0 mi · 10.250 gal · $3.459/g · $35.45");
+    ((TextView) rowXml.findViewById(R.id.text_item_tag)).setText("33.4 MPG");
     assertValidPng(renderWrappedWidthPng(rowXml, backgroundColor, "item_list_row.png"));
   }
 
   @Test
   public void renderAllMainActivityTabsMockups() throws IOException {
+    MPGTrackerApp app = MPGTrackerApp.from(RuntimeEnvironment.getApplication());
+    seedDemoData(app);
+
     ActivityController<MainActivity> controller =
         Robolectric.buildActivity(MainActivity.class).create().start().resume().visible();
     try {
@@ -82,12 +92,74 @@ public class UiMockupTest {
       BottomNavigationView nav = activity.findViewById(R.id.bottom_navigation);
       int backgroundColor = ContextCompat.getColor(activity, R.color.canvas_bg);
 
-      captureTab(nav, R.id.nav_home, contentRoot, backgroundColor, "tab_home.png");
-      captureTab(nav, R.id.nav_items, contentRoot, backgroundColor, "tab_items.png");
+      captureTab(nav, R.id.nav_log, contentRoot, backgroundColor, "tab_log.png");
+      captureTab(nav, R.id.nav_dashboard, contentRoot, backgroundColor, "tab_dashboard.png");
+      captureTab(nav, R.id.nav_history, contentRoot, backgroundColor, "tab_history.png");
+      captureTab(nav, R.id.nav_trends, contentRoot, backgroundColor, "tab_trends.png");
       captureTab(nav, R.id.nav_settings, contentRoot, backgroundColor, "tab_settings.png");
     } finally {
       controller.pause().stop().destroy();
     }
+  }
+
+  private static void seedDemoData(MPGTrackerApp app) throws IOException {
+    if (!app.vehicleService().listAll().isEmpty()) {
+      return;
+    }
+    Vehicle civic =
+        app.vehicleService()
+            .addVehicle(
+                new VehicleDraft(
+                    "Daily Civic", 2022, "Honda", "Civic", new BigDecimal("12.4"), "Commuter"));
+    Vehicle truck = app.vehicleService().addVehicle(VehicleDraft.ofNickname("Work Truck"));
+
+    app.fillUpService()
+        .addFillUp(
+            demoOdometer(civic.id(), LocalDate.of(2026, 12, 1), "42000.0", "10.500", "3.399"));
+    app.fillUpService()
+        .addFillUp(
+            demoOdometer(civic.id(), LocalDate.of(2026, 12, 10), "42336.0", "10.500", "3.459"));
+    app.fillUpService()
+        .addFillUp(
+            demoOdometer(civic.id(), LocalDate.of(2026, 12, 18), "42696.0", "10.200", "3.519"));
+    app.fillUpService()
+        .addFillUp(demoTrip(truck.id(), LocalDate.of(2026, 12, 5), "280.0", "15.500", "3.399"));
+    app.fillUpService()
+        .addFillUp(demoTrip(truck.id(), LocalDate.of(2026, 12, 19), "305.0", "16.000", "3.499"));
+    app.fillUpService()
+        .addFillUp(demoTrip(civic.id(), LocalDate.of(2026, 12, 27), "352.0", "10.100", "3.429"));
+  }
+
+  private static FillUpDraft demoTrip(
+      String vehicleId, LocalDate date, String trip, String gal, String ppg) {
+    return new FillUpDraft(
+        vehicleId,
+        date,
+        DistanceMode.TRIP,
+        null,
+        new BigDecimal(trip),
+        new BigDecimal(gal),
+        new BigDecimal(ppg),
+        null,
+        FuelGrade.REGULAR_87,
+        "Costco",
+        "");
+  }
+
+  private static FillUpDraft demoOdometer(
+      String vehicleId, LocalDate date, String odo, String gal, String ppg) {
+    return new FillUpDraft(
+        vehicleId,
+        date,
+        DistanceMode.ODOMETER,
+        new BigDecimal(odo),
+        null,
+        new BigDecimal(gal),
+        new BigDecimal(ppg),
+        null,
+        FuelGrade.REGULAR_87,
+        "Costco",
+        "");
   }
 
   private static void captureTab(

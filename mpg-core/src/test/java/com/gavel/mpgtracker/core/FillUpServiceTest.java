@@ -84,23 +84,33 @@ class FillUpServiceTest {
     List<ComputedFillUp> history = fillUps.listHistoryForVehicle(civic.id());
     assertEquals(new BigDecimal("30.0000"), history.get(0).mpg());
 
-    fillUps.addFillUp(
-        new FillUpDraft(
-            civic.id(),
-            null,
-            DistanceMode.TRIP,
-            null,
-            new BigDecimal("320.0"),
-            new BigDecimal("10.000"),
-            new BigDecimal("3.299"),
-            null,
-            FuelGrade.UNSPECIFIED,
-            "",
-            ""));
+    // Derived gallons when only $/gal and Total $ are provided.
+    ComputedFillUp derivedGal =
+        fillUps.addFillUp(
+            new FillUpDraft(
+                civic.id(),
+                null,
+                DistanceMode.TRIP,
+                null,
+                new BigDecimal("320.0"),
+                null,
+                new BigDecimal("3.200"),
+                new BigDecimal("32.00"),
+                FuelGrade.UNSPECIFIED,
+                "",
+                ""));
+    assertEquals(new BigDecimal("10.000"), derivedGal.fillUp().gallons());
     assertEquals(DistanceMode.TRIP, repo.loadSettings().lastDistanceMode());
+    assertEquals(new BigDecimal("50670.0"), fillUps.latestOdometerForVehicle(civic.id()));
+
+    // Switching back to ODOMETER after TRIP uses the advanced running odometer (50670.0).
+    ComputedFillUp afterTripOdo =
+        fillUps.addFillUp(
+            odometerDraft(civic.id(), LocalDate.of(2026, 12, 28), "51000.0", "3.459", null));
+    assertEquals(new BigDecimal("330.0"), afterTripOdo.derivedDistanceMiles());
 
     fillUps.deleteFillUp(second.fillUp().id());
-    assertEquals(2, fillUps.listComputedForVehicle(civic.id()).size());
+    assertEquals(3, fillUps.listComputedForVehicle(civic.id()).size());
   }
 
   private static FillUpDraft odometerDraft(

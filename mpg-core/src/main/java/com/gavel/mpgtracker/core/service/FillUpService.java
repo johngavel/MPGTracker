@@ -8,7 +8,6 @@ package com.gavel.mpgtracker.core.service;
 import com.gavel.mpgtracker.core.model.AppConstants;
 import com.gavel.mpgtracker.core.model.AppSettings;
 import com.gavel.mpgtracker.core.model.ComputedFillUp;
-import com.gavel.mpgtracker.core.model.DistanceMode;
 import com.gavel.mpgtracker.core.model.FillUp;
 import com.gavel.mpgtracker.core.model.FillUpDraft;
 import com.gavel.mpgtracker.core.model.FillUpEstimate;
@@ -82,15 +81,7 @@ public final class FillUpService {
    * @throws IOException if storage cannot be read
    */
   public BigDecimal latestOdometerForVehicle(String vehicleId) throws IOException {
-    List<FillUp> sorted =
-        MpgCalculator.sortChronological(filterByVehicle(repository.loadFillUps(), vehicleId));
-    BigDecimal latest = null;
-    for (FillUp entry : sorted) {
-      if (entry.distanceMode() == DistanceMode.ODOMETER && entry.odometerMiles() != null) {
-        latest = entry.odometerMiles();
-      }
-    }
-    return latest;
+    return MpgCalculator.latestOdometer(filterByVehicle(repository.loadFillUps(), vehicleId));
   }
 
   /**
@@ -209,9 +200,16 @@ public final class FillUpService {
     LocalDate date = draft.date() == null ? today : draft.date();
     ValidationUtils.requireDateInRange(date, today.plusDays(1), "date");
 
+    BigDecimal rawGallons = draft.gallons();
+    if (rawGallons == null
+        && draft.pricePerGallon() != null
+        && draft.totalCost() != null
+        && draft.pricePerGallon().compareTo(BigDecimal.ZERO) > 0) {
+      rawGallons = MpgCalculator.computeGallons(draft.pricePerGallon(), draft.totalCost());
+    }
     BigDecimal gallons =
         ValidationUtils.requireDecimalInRange(
-            draft.gallons(),
+            rawGallons,
             AppConstants.MIN_GALLONS,
             AppConstants.MAX_GALLONS,
             AppConstants.GALLONS_SCALE,

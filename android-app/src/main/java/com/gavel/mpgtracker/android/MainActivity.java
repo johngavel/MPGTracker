@@ -5,38 +5,69 @@
 
 package com.gavel.mpgtracker.android;
 
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.Toast;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import com.gavel.mpgtracker.R;
 import com.gavel.mpgtracker.android.app.MPGTrackerApp;
-import com.gavel.mpgtracker.android.ui.HomeTabView;
-import com.gavel.mpgtracker.android.ui.ItemsTabView;
+import com.gavel.mpgtracker.android.ui.DashboardTabView;
+import com.gavel.mpgtracker.android.ui.HistoryTabView;
+import com.gavel.mpgtracker.android.ui.LogTabView;
 import com.gavel.mpgtracker.android.ui.SettingsTabView;
+import com.gavel.mpgtracker.android.ui.TrendsTabView;
 import com.gavel.mpgtracker.core.BuildInfo;
+import com.gavel.mpgtracker.core.model.CsvImportResult;
+import com.gavel.mpgtracker.core.model.Vehicle;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 
-/** Single-activity host coordinating bottom-navigation tabs, wake lock, and toolbar actions. */
+/**
+ * Single-activity host coordinating 5 bottom-navigation tabs (cold-launching on Log), the active
+ * vehicle switcher, SAF CSV export/import, wake lock, and toolbar actions.
+ */
 public class MainActivity extends AppCompatActivity {
 
+  private static final int IO_BUFFER_SIZE = 4096;
   private static final String STATE_TAB_INDEX = "tab_index";
-  private static final int TAB_HOME = 0;
-  private static final int TAB_ITEMS = 1;
-  private static final int TAB_SETTINGS = 2;
-  private static final int[] NAV_IDS = {R.id.nav_home, R.id.nav_items, R.id.nav_settings};
+  private static final int TAB_LOG = 0;
+  private static final int TAB_DASHBOARD = 1;
+  private static final int TAB_HISTORY = 2;
+  private static final int TAB_TRENDS = 3;
+  private static final int TAB_SETTINGS = 4;
+  private static final int[] NAV_IDS = {
+    R.id.nav_log, R.id.nav_dashboard, R.id.nav_history, R.id.nav_trends, R.id.nav_settings
+  };
 
   private MPGTrackerApp app;
   private FrameLayout tabContainer;
   private BottomNavigationView bottomNav;
-  private HomeTabView homeTab;
-  private ItemsTabView itemsTab;
+  private LogTabView logTab;
+  private DashboardTabView dashboardTab;
+  private HistoryTabView historyTab;
+  private TrendsTabView trendsTab;
   private SettingsTabView settingsTab;
-  private int currentTabIndex = TAB_HOME;
+  private int currentTabIndex = TAB_LOG;
+  private boolean exportAllMode;
+
+  private final ActivityResultLauncher<String> exportCsvLauncher =
+      registerForActivityResult(
+          new ActivityResultContracts.CreateDocument("text/csv"), this::handleExportUri);
+
+  private final ActivityResultLauncher<String[]> importCsvLauncher =
+      registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::handleImportUri);
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -52,16 +83,15 @@ public class MainActivity extends AppCompatActivity {
     initTabs();
     applyKeepScreenOn();
 
+    // Cold launch always opens directly to Log (REQ-2.1.1); rotations preserve current tab.
     int initialIndex =
-        savedInstanceState != null
-            ? savedInstanceState.getInt(STATE_TAB_INDEX, TAB_HOME)
-            : app.settings().lastActiveTabIndex();
+        savedInstanceState != null ? savedInstanceState.getInt(STATE_TAB_INDEX, TAB_LOG) : TAB_LOG;
     bottomNav.setOnItemSelectedListener(
         item -> {
           selectTabByMenuId(item.getItemId());
           return true;
         });
-    bottomNav.setSelectedItemId(NAV_IDS[Math.max(TAB_HOME, Math.min(TAB_SETTINGS, initialIndex))]);
+    bottomNav.setSelectedItemId(NAV_IDS[Math.max(TAB_LOG, Math.min(TAB_SETTINGS, initialIndex))]);
   }
 
   @Override
@@ -86,30 +116,156 @@ public class MainActivity extends AppCompatActivity {
   }
 
   private void initTabs() {
-    this.homeTab = new HomeTabView(this, app, () -> bottomNav.setSelectedItemId(R.id.nav_items));
-    this.itemsTab = new ItemsTabView(this, app);
+    this.logTab = new LogTabView(this, app, this::onDataChanged);
+    this.dashboardTab = new DashboardTabView(this, app);
+    this.historyTab = new HistoryTabView(this, app, this::onDataChanged);
+    this.trendsTab = new TrendsTabView(this, app);
     this.settingsTab =
-        new SettingsTabView(this, app, this::applyKeepScreenOn, this::showAboutDialog);
+        new SettingsTabView(
+            this,
+            app,
+            new SettingsTabView.HostActions() {
+              @Override
+              public void onStateChanged() {
+                applyKeepScreenOn();
+                onDataChanged();
+              }
+
+              @Override
+              public void onShowAbout() {
+                showAboutDialog();
+              }
+
+              @Override
+              public void onExportActiveCsv() {
+                launchExport(false);
+              }
+
+              @Override
+              public void onExportAllCsv() {
+                launchExport(true);
+              }
+
+              @Override
+              public void onImportCsv() {
+                importCsvLauncher.launch(new String[] {"text/*", "application/csv"});
+              }
+            });
   }
 
   private void selectTabByMenuId(int menuId) {
     int index = findNavIndex(menuId);
     currentTabIndex = index;
-    app.recordLastTabIndex(index);
     tabContainer.removeAllViews();
-    switch (index) {
-      case TAB_ITEMS -> {
-        itemsTab.render();
-        tabContainer.addView(itemsTab.view());
+    renderCurrentTab();
+  }
+
+  private void renderCurrentTab() {
+    switch (currentTabIndex) {
+      case TAB_DASHBOARD -> {
+        dashboardTab.render();
+        tabContainer.addView(dashboardTab.view());
+      }
+      case TAB_HISTORY -> {
+        historyTab.render();
+        tabContainer.addView(historyTab.view());
+      }
+      case TAB_TRENDS -> {
+        trendsTab.render();
+        tabContainer.addView(trendsTab.view());
       }
       case TAB_SETTINGS -> {
         settingsTab.render();
         tabContainer.addView(settingsTab.view());
       }
       default -> {
-        homeTab.render();
-        tabContainer.addView(homeTab.view());
+        logTab.render();
+        tabContainer.addView(logTab.view());
       }
+    }
+  }
+
+  private void onDataChanged() {
+    if (tabContainer.getChildCount() > 0) {
+      tabContainer.removeAllViews();
+      renderCurrentTab();
+    }
+  }
+
+  private void launchExport(boolean allVehicles) {
+    this.exportAllMode = allVehicles;
+    exportCsvLauncher.launch(allVehicles ? "mpgtracker-all.csv" : "mpgtracker-vehicle.csv");
+  }
+
+  private void handleExportUri(Uri uri) {
+    if (uri == null) {
+      return;
+    }
+    try {
+      String csv = buildExportPayload();
+      try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+        if (out != null) {
+          out.write(csv.getBytes(StandardCharsets.UTF_8));
+        }
+      }
+      Toast.makeText(this, R.string.settings_csv_export_ok, Toast.LENGTH_SHORT).show();
+    } catch (RuntimeException | IOException ex) {
+      Toast.makeText(this, ex.getMessage(), Toast.LENGTH_LONG).show();
+    }
+  }
+
+  private String buildExportPayload() throws IOException {
+    if (exportAllMode) {
+      return app.csvTransferService().exportAllVehiclesCsv();
+    }
+    Vehicle active =
+        app.vehicleService()
+            .getActiveVehicle()
+            .orElseThrow(() -> new IllegalStateException("No active vehicle to export"));
+    return app.csvTransferService().exportVehicleCsv(active.id());
+  }
+
+  private void handleImportUri(Uri uri) {
+    if (uri == null) {
+      return;
+    }
+    try {
+      String raw = readUtf8(uri);
+      String activeId = app.vehicleService().getActiveVehicle().map(Vehicle::id).orElse(null);
+      CsvImportResult res = app.csvTransferService().importCsv(raw, activeId);
+      if (!res.errors().isEmpty()) {
+        Toast.makeText(this, String.join("\n", res.errors()), Toast.LENGTH_LONG).show();
+        return;
+      }
+      Toast.makeText(
+              this,
+              getResources()
+                  .getQuantityString(
+                      R.plurals.settings_csv_import_ok,
+                      res.importedCount(),
+                      res.importedCount(),
+                      res.skippedDuplicates(),
+                      res.createdVehicles()),
+              Toast.LENGTH_LONG)
+          .show();
+      onDataChanged();
+    } catch (IOException ex) {
+      Toast.makeText(this, ex.getMessage(), Toast.LENGTH_LONG).show();
+    }
+  }
+
+  private String readUtf8(Uri uri) throws IOException {
+    try (InputStream in = getContentResolver().openInputStream(uri)) {
+      if (in == null) {
+        return "";
+      }
+      ByteArrayOutputStream out = new ByteArrayOutputStream();
+      byte[] buf = new byte[IO_BUFFER_SIZE];
+      int n;
+      while ((n = in.read(buf)) >= 0) {
+        out.write(buf, 0, n);
+      }
+      return out.toString(StandardCharsets.UTF_8.name());
     }
   }
 
@@ -119,7 +275,7 @@ public class MainActivity extends AppCompatActivity {
         return i;
       }
     }
-    return TAB_HOME;
+    return TAB_LOG;
   }
 
   private void applyKeepScreenOn() {
