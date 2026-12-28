@@ -70,7 +70,7 @@ MPGTracker/
 ### 2.1 Core Models (`com.gavel.mpgtracker.core.model`)
 All domain types are immutable Java `record`s or `enum`s validating invariants on construction via `ValidationUtils`:
 
-- **`Vehicle`:** `id` (UUID), `name` (required non-blank), `year` (nullable), `make` (nullable), `model` (nullable), `tankCapacityGallons` (nullable positive `BigDecimal`), `notes` (nullable), `archived` (`boolean`), `createdAt` (`Instant`).
+- **`Vehicle`:** `id` (UUID), `nickname` (required non-blank, `1`–`30` chars — primary identifier on the input screen and switchers), `year` (nullable), `make` (nullable), `model` (nullable), `tankCapacityGallons` (nullable positive `BigDecimal`), `notes` (nullable), `archived` (`boolean`), `createdAt` (`Instant`).
 - **`DistanceMode`:** `ODOMETER`, `TRIP`.
 - **`FuelGrade`:** `UNSPECIFIED`, `REGULAR_87`, `MID_GRADE_89`, `PREMIUM_91_93`, `DIESEL`, `E85`.
 - **`FillUp`:** `id` (UUID), `vehicleId`, `date` (`LocalDate`), `distanceMode`, `odometerMiles` (nullable `BigDecimal`, required when `ODOMETER`), `tripMiles` (nullable `BigDecimal`, required when `TRIP`), `gallons` (positive `BigDecimal`), `pricePerGallon` (non-negative `BigDecimal`), `totalCost` (non-negative `BigDecimal`), `fuelGrade`, `station` (nullable), `notes` (nullable), `createdAt` (`Instant`).
@@ -91,7 +91,7 @@ All domain types are immutable Java `record`s or `enum`s validating invariants o
   - `computeTotalCost(gallons, pricePerGallon)` → `gallons × pricePerGallon` rounded `HALF_UP` to scale `2` (validated `≤ 999.99`).
   - `computePricePerGallon(gallons, totalCost)` → `totalCost / gallons` rounded `HALF_UP` to scale `3` (validated `≤ 99.999`).
 - **Input Scope Constants (`AppConstants` / `ValidationUtils`, `REQ-2.3.4`):**
-  - Odometer `0.0`–`999,999.9` (`XXXXXX.X`, scale `1`); Trip `0.1`–`999.9` (`XXX.X`, scale `1`); Gallons `0.001`–`99.999` (`XX.XXX`, scale `3`); Price/gal `0.000`–`99.999` (`XX.XX9`, scale `3`); Total cost `0.00`–`999.99` (`XXX.XX`, scale `2`); Tank capacity `1.0`–`99.9` (`XX.X`, scale `1`); Year `1900`–`2100`; Text limits: Name/Make/Model/Station `≤ 50` chars, Notes `≤ 250` chars.
+  - Odometer `0.0`–`999,999.9` (`XXXXXX.X`, scale `1`); Trip `0.1`–`999.9` (`XXX.X`, scale `1`); Gallons `0.001`–`99.999` (`XX.XXX`, scale `3`); Price/gal `0.000`–`99.999` (`XX.XX9`, scale `3`); Total cost `0.00`–`999.99` (`XXX.XX`, scale `2`); Tank capacity `1.0`–`99.9` (`XX.X`, scale `1`); Year `1900`–`2100`; Text limits: Nickname `1`–`30` chars, Make/Model/Station `≤ 50` chars, Notes `≤ 250` chars.
 - **MPG & Cost/Mile:**
   - `mpg = derivedDistanceMiles / gallons` (computed at scale `4`, formatted to 1 decimal place in UI).
   - `costPerMile = totalCost / derivedDistanceMiles` (computed at scale `4`, formatted to 2 or 3 decimal places in UI).
@@ -103,8 +103,8 @@ All domain types are immutable Java `record`s or `enum`s validating invariants o
 - **`FillUpService`:** Manages fill-up CRUD, validates odometer monotonicity across chronologically neighboring entries on add/edit, recomputes derived metrics automatically, and exposes `latestOdometerFor(vehicleId)`.
 - **`CsvTransferService`:**
   - Pure-Java RFC 4180 writer/parser supporting quoted fields, embedded commas, escaped `""`, and CRLF/LF newlines.
-  - Fixed header: `vehicle_name,date,distance_mode,odometer_miles,trip_miles,gallons,price_per_gallon,total_cost,mpg,fuel_grade,station,notes`.
-  - Transactional import validates all rows before committing, matches or creates vehicles by trimmed case-insensitive `vehicle_name` (or defaults to active vehicle when omitted), skips exact duplicates, and returns `CsvImportResult(importedCount, skippedDuplicates, errors)`.
+  - Fixed header: `vehicle_nickname,date,distance_mode,odometer_miles,trip_miles,gallons,price_per_gallon,total_cost,mpg,fuel_grade,station,notes`.
+  - Transactional import validates all rows before committing, matches or creates vehicles by trimmed case-insensitive `vehicle_nickname` (or legacy `vehicle_name` alias; defaults to active vehicle when omitted), skips exact duplicates, and returns `CsvImportResult(importedCount, skippedDuplicates, errors)`.
 - **`LocalRepository` & `JsonStore`:** Persists `vehicles.json`, `fillups.json`, and `settings.json` under `Context.getFilesDir()/mpgtracker/`. Every write wraps data in `SchemaEnvelope` (`schemaVersion = 1`), writes to `*.tmp`, backs up the prior file to `*.bak`, and atomically moves `*.tmp` into place. Reads reject future schema versions with `SchemaVersionException` and recover automatically from `*.bak` on corruption.
 
 ---

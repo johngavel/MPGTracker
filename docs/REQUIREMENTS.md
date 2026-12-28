@@ -39,7 +39,7 @@
   - **Settings** — vehicle management, CSV export/import, theme, wake lock, and diagnostics.
 - On cold app launch, always open directly to the **Log** tab (preserving the current tab across in-session screen rotations).
 - Remember the last active vehicle and preferred distance input mode (`ODOMETER` vs. `TRIP`) across app restarts so repeat fill-ups require minimal input.
-- If no vehicles exist yet on first launch, present a lightweight inline quick-create vehicle prompt directly on the **Log** screen so the user can name their first vehicle and log immediately without visiting Settings.
+- If no vehicles exist yet on first launch, present a lightweight inline quick-create vehicle prompt directly on the **Log** screen so the user can enter a **Nickname** for their first vehicle and log immediately without visiting Settings.
 
 ### 2.2 Vehicle Management
 
@@ -47,8 +47,8 @@
 - Allow creating, editing, archiving/unarchiving, and deleting vehicles.
 - Each vehicle record stores:
   - Stable UUID `id`
-  - Required non-blank `name` (e.g., `"2022 Honda Civic"`)
-  - Optional `year`, `make`, `model`, `tankCapacityGallons`, and `notes`
+  - Required non-blank **`nickname`** (e.g., `"Daily Civic"`, `"Work Truck"`) — the primary identifier shown on the startup **Log** screen, quick vehicle switcher, Dashboard, History, Trends, and CSV export
+  - Optional `year`, `make`, `model` (shown as secondary vehicle details in Settings and vehicle pickers when provided), `tankCapacityGallons`, and `notes`
   - `archived` boolean flag (archived vehicles are hidden from the quick switcher by default while preserving their historical fill-ups and remaining accessible in Settings).
 
 #### `REQ-2.2.2` Active Vehicle Selection & Safe Deletion
@@ -61,7 +61,7 @@
 #### `REQ-2.3.1` Startup Quick-Entry Screen & Fill-Up Editing
 - Provide an ultra-minimal, fast-entry form directly on the startup **Log** tab for adding new fill-ups, and an edit flow accessible from **History** for editing or deleting existing fill-ups.
 - **Startup Log screen layout (top to bottom):**
-  1. **Compact Vehicle & Summary Strip:** Active vehicle selector and a 1-line summary showing the active vehicle's **Last MPG** and **Avg MPG** (or empty-state hint before the first fill-up).
+  1. **Compact Vehicle & Summary Strip:** Active vehicle selector displaying the vehicle's **Nickname** as the primary label, plus a 1-line summary showing the active vehicle's **Last MPG** and **Avg MPG** (or empty-state hint before the first fill-up).
   2. **Primary Visible Inputs (always shown, minimal scrolling):**
      - **Distance input mode** (segmented toggle, defaults to last-used mode):
        - **Odometer (`ODOMETER`):** current odometer reading in miles (displaying the previous odometer reading as a helper hint); distance driven is automatically derived from the immediately preceding odometer reading for that vehicle.
@@ -100,7 +100,7 @@
 | **Price per Gallon** | `XX.XX9` | `$0.000` – `$99.999` | `3` | Accepts up to 3 decimals. On manual entry with 2 decimal places (e.g., `3.45`), auto-appends `9` (`3.459`) while remaining editable; back-calculated values use exact `HALF_UP` scale `3`. |
 | **Total Cost** | `XXX.XX` | `$0.00` – `$999.99` | `2` | Non-negative; formatted to 2 decimal places (`$0.00`). |
 | **Fill-Up Date** | `YYYY-MM-DD` | `1970-01-01` – `today + 1d` | — | Defaults to today via injectable `Clock`. |
-| **Vehicle Name** | Text | `1` – `50` chars | — | Required, trimmed, non-blank. |
+| **Vehicle Nickname** | Text | `1` – `30` chars | — | Required, trimmed, non-blank; primary vehicle identifier on the input screen and switchers. |
 | **Vehicle Year** | `XXXX` | `1900` – `2100` | `0` | Optional 4-digit integer. |
 | **Tank Capacity** | `XX.X` | `1.0` – `99.9` gal | `1` | Optional positive decimal. |
 | **Make / Model / Station** | Text | `0` – `50` chars | — | Optional, trimmed. |
@@ -136,13 +136,13 @@
 #### `REQ-2.5.1` Offline CSV Export (SAF)
 - Allow exporting either the **active vehicle** or **all vehicles** to a UTF-8 RFC 4180 CSV file via Android Storage Access Framework (`ACTION_CREATE_DOCUMENT`).
 - CSV columns (in fixed order):
-  `vehicle_name,date,distance_mode,odometer_miles,trip_miles,gallons,price_per_gallon,total_cost,mpg,fuel_grade,station,notes`
+  `vehicle_nickname,date,distance_mode,odometer_miles,trip_miles,gallons,price_per_gallon,total_cost,mpg,fuel_grade,station,notes`
 - Properly quote and escape fields containing commas, quotes, or newlines in `:mpg-core`.
 
 #### `REQ-2.5.2` Offline CSV Import (SAF)
 - Allow importing fill-ups from a UTF-8 CSV file via Android Storage Access Framework (`ACTION_OPEN_DOCUMENT`).
 - Parse and validate all rows in `:mpg-core` before mutating persisted state:
-  - Match `vehicle_name` (case-insensitive trimmed match) to an existing vehicle or automatically create a new vehicle when absent; if the column is blank/omitted, import into the currently active vehicle.
+  - Match `vehicle_nickname` (case-insensitive trimmed match; also accepting legacy `vehicle_name` header alias) to an existing vehicle or automatically create a new vehicle when absent; if the column is blank/omitted, import into the currently active vehicle.
   - Deduplicate exact matching entries (same vehicle, date, distance mode, odometer/trip miles, gallons, and total cost) so re-importing an exported file is idempotent.
   - Present a clear post-import summary showing imported count, skipped duplicate count, and any row-level validation errors.
 

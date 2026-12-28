@@ -28,7 +28,7 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 ## 3. Core Workflow Verification (Offline-First)
 
 ### 3.1 Multi-Vehicle Management
-- [ ] Add two vehicles in **Settings** (with optional year/make/model/tank capacity), switch between them from the top switcher, and confirm **Log**, **Dashboard**, **History**, and **Trends** update immediately.
+- [ ] Add two vehicles in **Settings** (with distinct **Nicknames** and optional year/make/model/tank capacity), switch between them from the top switcher, and confirm the **Nickname** is shown as the primary identifier on the **Log** screen and that **Log**, **Dashboard**, **History**, and **Trends** update immediately.
 - [ ] Archive a vehicle and verify it hides from the quick switcher while remaining unarchivable in **Settings**.
 - [ ] Trigger delete on a vehicle with fill-ups and verify the confirmation dialog reports the exact fill-up count before deletion.
 
