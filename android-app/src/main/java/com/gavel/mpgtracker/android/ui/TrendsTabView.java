@@ -8,11 +8,13 @@ package com.gavel.mpgtracker.android.ui;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 import com.gavel.mpgtracker.R;
 import com.gavel.mpgtracker.android.app.MPGTrackerApp;
@@ -23,11 +25,12 @@ import com.gavel.mpgtracker.core.model.Vehicle;
 import com.google.android.material.button.MaterialButton;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Trends tab displaying separate offline MPG/cost charts per vehicle with vehicle, metric, and
- * window filters ({@code REQ-2.4.2}).
+ * Trends tab displaying either a single overlaid multi-vehicle comparison chart (when {@code All}
+ * is selected) or an individual vehicle's trend chart ({@code REQ-2.4.2}).
  */
 public final class TrendsTabView {
 
@@ -36,6 +39,10 @@ public final class TrendsTabView {
   private static final int CHIP_PAD_DP = 4;
   private static final int STROKE_DP = 1;
   private static final int MIN_TOUCH_DP = 48;
+  private static final int LEGEND_SP = 12;
+  private static final int[] EXTRA_PALETTE = {
+    0xFF0F766E, 0xFFD97706, 0xFF7C3AED, 0xFFBE123C, 0xFF0284C7
+  };
 
   private final Context context;
   private final MPGTrackerApp app;
@@ -88,7 +95,7 @@ public final class TrendsTabView {
     return root;
   }
 
-  /** Re-renders vehicle filter buttons, metric/window filters, and per-vehicle chart cards. */
+  /** Re-renders vehicle/metric/window filter buttons and the overlaid or filtered chart card. */
   public void render() {
     chartsContainer.removeAllViews();
     renderMetricButtons();
@@ -100,18 +107,72 @@ public final class TrendsTabView {
         selectedVehicleId = null;
       }
       renderVehicleFilterButtons(vehicles);
-      if (vehicles.isEmpty()) {
-        addEmptyCard(null);
-        return;
-      }
-      for (Vehicle vehicle : vehicles) {
-        if (selectedVehicleId == null || vehicle.id().equals(selectedVehicleId)) {
-          addVehicleTrendCard(vehicle);
-        }
+      List<TrendChartView.SeriesEntry> plotted = collectPlottableSeries(vehicles);
+      if (plotted.isEmpty()) {
+        addEmptyCard();
+      } else {
+        addChartCard(plotted);
       }
     } catch (IOException ex) {
       app.logManager().log("ERROR", "TrendsTabView render failed: " + ex.getMessage());
     }
+  }
+
+  private List<TrendChartView.SeriesEntry> collectPlottableSeries(List<Vehicle> vehicles)
+      throws IOException {
+    List<TrendChartView.SeriesEntry> result = new ArrayList<>();
+    for (int i = 0; i < vehicles.size(); i++) {
+      Vehicle vehicle = vehicles.get(i);
+      if (selectedVehicleId != null && !vehicle.id().equals(selectedVehicleId)) {
+        continue;
+      }
+      TrendSeries series =
+          app.fillUpService().trendForVehicle(vehicle.id(), selectedMetric, selectedWindow);
+      if (series.points().size() >= 2) {
+        result.add(new TrendChartView.SeriesEntry(vehicle.nickname(), series, colorForIndex(i)));
+      }
+    }
+    return result;
+  }
+
+  private void addChartCard(List<TrendChartView.SeriesEntry> plotted) {
+    LinearLayout card = UiHelper.createCard(context, GAP_DP);
+    if (plotted.size() == 1) {
+      TrendChartView.SeriesEntry single = plotted.get(0);
+      card.addView(UiHelper.createHeading(context, single.label()));
+      card.addView(
+          UiHelper.createMuted(
+              context,
+              context.getString(
+                  R.string.trends_summary,
+                  formatMetric(single.series().minValue()),
+                  formatMetric(single.series().averageValue()),
+                  formatMetric(single.series().maxValue()))));
+    } else {
+      for (TrendChartView.SeriesEntry entry : plotted) {
+        card.addView(buildLegendRow(entry));
+      }
+    }
+    TrendChartView chart = new TrendChartView(context);
+    chart.setSeriesEntries(plotted);
+    card.addView(chart);
+    chartsContainer.addView(card);
+  }
+
+  private TextView buildLegendRow(TrendChartView.SeriesEntry entry) {
+    TextView tv = new TextView(context);
+    tv.setText(
+        context.getString(
+            R.string.trends_legend_item,
+            entry.label(),
+            formatMetric(entry.series().averageValue()),
+            formatMetric(entry.series().minValue()),
+            formatMetric(entry.series().maxValue())));
+    tv.setTextSize(LEGEND_SP);
+    tv.setTextColor(entry.color());
+    tv.setTypeface(tv.getTypeface(), Typeface.BOLD);
+    tv.setPadding(0, 0, 0, UiHelper.dp(context, CHIP_PAD_DP));
+    return tv;
   }
 
   private void renderVehicleFilterButtons(List<Vehicle> vehicles) {
@@ -163,38 +224,18 @@ public final class TrendsTabView {
     }
   }
 
-  private void addVehicleTrendCard(Vehicle vehicle) throws IOException {
-    TrendSeries series =
-        app.fillUpService().trendForVehicle(vehicle.id(), selectedMetric, selectedWindow);
-    if (series.points().size() < 2) {
-      addEmptyCard(vehicle.nickname());
-      return;
-    }
+  private void addEmptyCard() {
     LinearLayout card = UiHelper.createCard(context, GAP_DP);
-    card.addView(UiHelper.createHeading(context, vehicle.nickname()));
-    card.addView(
-        UiHelper.createMuted(
-            context,
-            context.getString(
-                R.string.trends_summary,
-                formatMetric(series.minValue()),
-                formatMetric(series.averageValue()),
-                formatMetric(series.maxValue()))));
-    TrendChartView chart = new TrendChartView(context);
-    chart.setSeries(series);
-    card.addView(chart);
+    card.addView(UiHelper.createHeading(context, context.getString(R.string.trends_empty_title)));
+    card.addView(UiHelper.createMuted(context, context.getString(R.string.trends_empty_subtitle)));
     chartsContainer.addView(card);
   }
 
-  private void addEmptyCard(String vehicleNickname) {
-    LinearLayout card = UiHelper.createCard(context, GAP_DP);
-    String heading =
-        vehicleNickname == null
-            ? context.getString(R.string.trends_empty_title)
-            : vehicleNickname + " · " + context.getString(R.string.trends_empty_title);
-    card.addView(UiHelper.createHeading(context, heading));
-    card.addView(UiHelper.createMuted(context, context.getString(R.string.trends_empty_subtitle)));
-    chartsContainer.addView(card);
+  private int colorForIndex(int index) {
+    if (index == 0) {
+      return ContextCompat.getColor(context, R.color.accent);
+    }
+    return EXTRA_PALETTE[(index - 1) % EXTRA_PALETTE.length];
   }
 
   private LinearLayout createHorizontalRow(int topMarginDp) {

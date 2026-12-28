@@ -78,6 +78,7 @@
   <string name="trends_empty_title">Not Enough Data to Plot</string>
   <string name="trends_empty_subtitle">Log at least 2 tracked fill-ups to view MPG and fuel cost trends.</string>
   <string name="trends_summary">Min: %1$s · Avg: %2$s · Max: %3$s</string>
+  <string name="trends_legend_item">● %1$s — Avg: %2$s (Min %3$s / Max %4$s)</string>
 
   <string name="settings_vehicles_heading">Vehicles</string>
   <string name="settings_add_vehicle_cta">+ Add Vehicle</string>

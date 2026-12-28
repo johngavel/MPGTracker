@@ -125,7 +125,9 @@
 
 #### `REQ-2.4.2` Offline MPG & Cost Trend Charts
 - Provide a **Trends** tab with custom native Android `View`/Canvas charts (zero network or WebView dependencies; fully renderable in headless Robolectric `UiMockupTest`).
-- Display each vehicle separately in its own labeled chart card, and provide a horizontal vehicle filter bar (**All** plus one button per active vehicle **Nickname**) to view either all vehicles stacked separately or filter down to a single vehicle.
+- Provide a horizontal vehicle filter bar (**All** plus one button per active vehicle **Nickname**):
+  - When **All** is selected, overlay all plottable vehicles on a single unified chart using a shared date X-axis, shared Y-axis scale, distinct high-contrast colors per vehicle, and a color-coded legend.
+  - When an individual vehicle is selected, filter the chart down to that vehicle with its dashed overall-average reference line and min/avg/max summary.
 - Support switching chart metric between:
   - **MPG Trend** (fill-up MPG over time with a dashed overall-average reference line)
   - **Cost Trend** (toggleable between `$/gal` and `$/mi` over time)

@@ -89,7 +89,7 @@ class FillUpServiceTest {
         fillUps.addFillUp(
             new FillUpDraft(
                 civic.id(),
-                null,
+                LocalDate.of(2026, 12, 20),
                 DistanceMode.TRIP,
                 null,
                 new BigDecimal("320.0"),
