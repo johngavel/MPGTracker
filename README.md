@@ -64,7 +64,7 @@ Outputs are written to `dist/mpgtracker-android.apk`, `build/docs/javadoc/index.
   - `docs/PRIVACY_POLICY.md` — Offline-first privacy policy
   - `docs/CHEATSHEET.md` — Build, test, mockup, signing, Git, and GitHub Release commands
   - `docs/TODO.md` — Local phased task list and backlog
-- `BUGS.md` — Structured local bug and issue tracker
+  - `docs/BUGS.md` — Structured local bug and issue tracker
 - `CHANGELOG.md` — Keep a Changelog release notes
 - `mpg-core/` — Pure-Java library (`BuildInfo`, domain models, `BigDecimal` calculator, CSV transfer, services, atomic JSON persistence)
 - `android-app/` — Android application (`com.gavel.mpgtracker`, Java 21 + Android Views / API 26–36)

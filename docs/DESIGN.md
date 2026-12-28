@@ -53,11 +53,10 @@ MPGTracker/
 │   ├── checkstyle/             # checkstyle.xml + suppressions.xml
 │   ├── pmd/ruleset.xml
 │   └── spotbugs/exclude.xml
-├── docs/                       # Requirements, Design, Standards, Plan, Traceability, Test Plan, etc.
+├── docs/                       # Requirements, Design, Standards, Plan, Traceability, Test Plan, Bugs, etc.
 ├── gradle/wrapper/             # Pinned Gradle 9.6.0 Wrapper
 ├── mpg-core/                   # Pure Java 21 domain, calculations, CSV, storage, JUnit 6 & ArchUnit tests
 ├── android-app/                # AGP 9.5.3 Android Views app, Canvas charts, Robolectric & UiMockupTest
-├── BUGS.md                     # Local bug & issue tracker
 ├── CHANGELOG.md                # Release history
 ├── ci.sh                       # Local CI/CD entry point
 └── update-deps.sh              # Android SDK & Gradle dependency update checker

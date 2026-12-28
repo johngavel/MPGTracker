@@ -56,4 +56,4 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 
 - **Device / Android Version:** *(e.g. Pixel / Android 15)*
 - **Tested Build:** `v1.0.0+<build>`
-- **Result:** *(Pass / Fail — log issues in `BUGS.md`)*
+- **Result:** *(Pass / Fail — log issues in `docs/BUGS.md`)*
