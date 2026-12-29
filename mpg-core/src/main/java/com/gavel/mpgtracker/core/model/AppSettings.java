@@ -10,21 +10,18 @@ package com.gavel.mpgtracker.core.model;
  *
  * @param themeMode selected Light/Dark/System UI theme
  * @param keepScreenOn whether to keep the Android display awake while active
- * @param lastActiveTabIndex last selected bottom-navigation tab index (legacy starter field)
  * @param activeVehicleId UUID of the currently selected vehicle (nullable)
  * @param lastDistanceMode remembered distance input mode for startup quick entry
  */
 public record AppSettings(
     ThemeMode themeMode,
     boolean keepScreenOn,
-    int lastActiveTabIndex,
     String activeVehicleId,
     DistanceMode lastDistanceMode) {
 
-  /** Normalizes null defaults and negative tab indices. */
+  /** Normalizes null defaults. */
   public AppSettings {
     themeMode = themeMode == null ? ThemeMode.SYSTEM : themeMode;
-    lastActiveTabIndex = Math.max(0, lastActiveTabIndex);
     activeVehicleId =
         activeVehicleId == null || activeVehicleId.isBlank() ? null : activeVehicleId.trim();
     lastDistanceMode = lastDistanceMode == null ? DistanceMode.TRIP : lastDistanceMode;
@@ -36,7 +33,7 @@ public record AppSettings(
    * @return default settings instance
    */
   public static AppSettings defaults() {
-    return new AppSettings(ThemeMode.SYSTEM, false, 0, null, DistanceMode.TRIP);
+    return new AppSettings(ThemeMode.SYSTEM, false, null, DistanceMode.TRIP);
   }
 
   /**
@@ -46,8 +43,7 @@ public record AppSettings(
    * @return updated settings
    */
   public AppSettings withThemeMode(ThemeMode updated) {
-    return new AppSettings(
-        updated, keepScreenOn, lastActiveTabIndex, activeVehicleId, lastDistanceMode);
+    return new AppSettings(updated, keepScreenOn, activeVehicleId, lastDistanceMode);
   }
 
   /**
@@ -57,18 +53,7 @@ public record AppSettings(
    * @return updated settings
    */
   public AppSettings withKeepScreenOn(boolean updated) {
-    return new AppSettings(
-        themeMode, updated, lastActiveTabIndex, activeVehicleId, lastDistanceMode);
-  }
-
-  /**
-   * Returns a copy with an updated tab index.
-   *
-   * @param updated new tab index
-   * @return updated settings
-   */
-  public AppSettings withLastActiveTabIndex(int updated) {
-    return new AppSettings(themeMode, keepScreenOn, updated, activeVehicleId, lastDistanceMode);
+    return new AppSettings(themeMode, updated, activeVehicleId, lastDistanceMode);
   }
 
   /**
@@ -78,7 +63,7 @@ public record AppSettings(
    * @return updated settings
    */
   public AppSettings withActiveVehicleId(String updated) {
-    return new AppSettings(themeMode, keepScreenOn, lastActiveTabIndex, updated, lastDistanceMode);
+    return new AppSettings(themeMode, keepScreenOn, updated, lastDistanceMode);
   }
 
   /**
@@ -88,6 +73,6 @@ public record AppSettings(
    * @return updated settings
    */
   public AppSettings withLastDistanceMode(DistanceMode updated) {
-    return new AppSettings(themeMode, keepScreenOn, lastActiveTabIndex, activeVehicleId, updated);
+    return new AppSettings(themeMode, keepScreenOn, activeVehicleId, updated);
   }
 }

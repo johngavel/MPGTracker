@@ -20,7 +20,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -185,7 +185,7 @@ public final class CsvTransferService {
         ctx.existingKeys.add(dupKey);
         ctx.touchedVehicleIds.add(target.id());
         imported++;
-      } catch (IllegalArgumentException ex) {
+      } catch (IllegalArgumentException | DateTimeParseException ex) {
         errors.add("Row " + (r + 1) + ": " + ex.getMessage());
       }
     }
@@ -245,7 +245,7 @@ public final class CsvTransferService {
 
   private FillUp parseRowFillUp(
       List<String> row, Map<String, Integer> headerIndex, String vehicleId, Instant createdAt) {
-    LocalDate today = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
+    LocalDate today = LocalDate.now(clock);
     LocalDate date = LocalDate.parse(cell(row, headerIndex, "date"));
     ValidationUtils.requireDateInRange(date, today.plusDays(1), "date");
 

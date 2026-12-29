@@ -7,14 +7,15 @@ package com.gavel.mpgtracker.android.ui;
 
 import android.content.Context;
 import android.graphics.Typeface;
+import android.text.InputFilter;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 import com.gavel.mpgtracker.R;
 import com.gavel.mpgtracker.core.model.AppConstants;
 import java.math.BigDecimal;
-import java.util.Locale;
 
 /** Shared Material 3 View builders and deterministic number formatters for Android tabs. */
 public final class UiHelper {
@@ -187,9 +188,98 @@ public final class UiHelper {
     if (miles == null) {
       return "—";
     }
-    return String.format(
-        Locale.US,
-        "%.1f",
-        miles.setScale(AppConstants.DISTANCE_SCALE, AppConstants.ROUNDING).doubleValue());
+    return miles.setScale(AppConstants.DISTANCE_SCALE, AppConstants.ROUNDING).toPlainString();
+  }
+
+  /**
+   * Applies a maximum character-length {@link InputFilter} to {@code input}.
+   *
+   * @param input target text field
+   * @param maxChars inclusive max character count
+   */
+  public static void applyMaxLength(EditText input, int maxChars) {
+    input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(maxChars)});
+  }
+
+  /**
+   * Applies a decimal precision and digit-count {@link InputFilter} to {@code input}.
+   *
+   * @param input target numeric field
+   * @param maxIntegerDigits maximum digits before decimal point
+   * @param maxFractionDigits maximum digits after decimal point
+   */
+  public static void applyDecimalFilter(
+      EditText input, int maxIntegerDigits, int maxFractionDigits) {
+    InputFilter filter =
+        (source, start, end, dest, dstart, dend) -> {
+          String candidate =
+              dest.subSequence(0, dstart).toString()
+                  + source.subSequence(start, end)
+                  + dest.subSequence(dend, dest.length());
+          if (candidate.isEmpty()) {
+            return null;
+          }
+          return isValidDecimalDraft(candidate, maxIntegerDigits, maxFractionDigits) ? null : "";
+        };
+    input.setFilters(new InputFilter[] {filter});
+  }
+
+  private static boolean isValidDecimalDraft(
+      String text, int maxIntegerDigits, int maxFractionDigits) {
+    int dot = text.indexOf('.');
+    if (dot < 0) {
+      return text.length() <= maxIntegerDigits && allDigits(text);
+    }
+    if (text.indexOf('.', dot + 1) >= 0) {
+      return false;
+    }
+    String intPart = text.substring(0, dot);
+    String fracPart = text.substring(dot + 1);
+    return intPart.length() <= maxIntegerDigits
+        && fracPart.length() <= maxFractionDigits
+        && allDigits(intPart)
+        && allDigits(fracPart);
+  }
+
+  private static final int ODO_INT_DIGITS = 6;
+  private static final int TRIP_INT_DIGITS = 3;
+  private static final int GAL_INT_DIGITS = 2;
+  private static final int PPG_INT_DIGITS = 2;
+  private static final int TOTAL_INT_DIGITS = 3;
+
+  /**
+   * Applies distance decimal precision filtering for odometer or trip mode.
+   *
+   * @param distanceInput target distance input
+   * @param odometerMode true for odometer ({@code XXXXXX.X}), false for trip ({@code XXX.X})
+   */
+  public static void applyDistanceFilter(EditText distanceInput, boolean odometerMode) {
+    applyDecimalFilter(
+        distanceInput,
+        odometerMode ? ODO_INT_DIGITS : TRIP_INT_DIGITS,
+        AppConstants.DISTANCE_SCALE);
+  }
+
+  /**
+   * Applies decimal precision filters to gallons, price-per-gallon, and total cost fields.
+   *
+   * @param gallonsInput gallons input ({@code XX.XXX})
+   * @param ppgInput price-per-gallon input ({@code XX.XXX})
+   * @param totalInput total cost input ({@code XXX.XX})
+   */
+  public static void applyFuelFilters(
+      EditText gallonsInput, EditText ppgInput, EditText totalInput) {
+    applyDecimalFilter(gallonsInput, GAL_INT_DIGITS, AppConstants.GALLONS_SCALE);
+    applyDecimalFilter(ppgInput, PPG_INT_DIGITS, AppConstants.PRICE_PER_GALLON_SCALE);
+    applyDecimalFilter(totalInput, TOTAL_INT_DIGITS, AppConstants.TOTAL_COST_SCALE);
+  }
+
+  private static boolean allDigits(String s) {
+    for (int i = 0; i < s.length(); i++) {
+      if (!Character.isDigit(s.charAt(i))) {
+        return false;
+      }
+    }
+    return true;
   }
 }

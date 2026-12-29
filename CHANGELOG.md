@@ -13,6 +13,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.1.0-rc.2] — 2026-12-29
+
+### Fixed & Improved (`BUG-001` – `BUG-020`)
+- **Log & History UX:** Moved the Date field right under Trip/Odometer with `MMM d, yyyy` display (`Dec 29, 2026`), trailing calendar icon (`ic_calendar`), and native `DatePickerDialog` (`BUG-001`, `BUG-018`); added `InputFilter` precision/length bounds matching `REQ-2.3.4` across Log, Edit Fill-Up, and Vehicle dialogs (`BUG-002`); upgraded `EditFillUpDialog` with Fuel Grade editing and 3-way cost sync (`BUG-003`); cleared stale derived fuel fields when an edited field is cleared (`BUG-015`); hid saved status banner on vehicle switch or typing (`BUG-016`); preserved Log draft and Trends filters across screen rotations (`BUG-010`).
+- **Core, CSV & Persistence:** Switched runtime dates/year filters to local device timezone via `Clock.systemDefaultZone()` and `LocalDate.now(clock)` (`BUG-004`); enforced case-insensitive unique vehicle nicknames across all vehicles including archived (`BUG-005`); caught `DateTimeParseException` cleanly in CSV import (`BUG-014`); added single-read batch `FillUpService.statsByVehicle()` and `trendsByVehicle(...)` (`BUG-011`); removed unused `lastActiveTabIndex` from `AppSettings` (`BUG-009`); switched `UiHelper.formatMiles` to pure `BigDecimal.toPlainString()` (`BUG-017`).
+- **Settings, Trends & Brand Identity:** Renamed CSV export to **Export Vehicle CSV** with a vehicle picker when multiple vehicles exist and upgraded CSV import summary/errors to a readable dialog (`BUG-007`); replaced hardcoded Trends chart colors with WCAG AA DayNight color resources and compacted multi-vehicle legend items to single lines (`BUG-013`, `BUG-020`); replaced the generic template emblem and adaptive launcher icons with a crisp fuel pump vector (`BUG-019`).
+- **Tests & Documentation:** Expanded `MainActivityTest` interaction coverage (`BUG-012`), added Dark-mode `UiMockupTest` captures (`tab_log_dark.png`, `tab_trends_dark.png`), updated `REQUIREMENTS.md`, `DESIGN.md`, `TRACEABILITY_MATRIX.md`, `TODO.md`, and `BUGS.md` (`BUG-006`, `BUG-008`), and bumped `versionCode` to `2`.
+
+---
+
 ## [0.1.0-rc.1] — 2026-12-28
 
 ### Added

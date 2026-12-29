@@ -13,6 +13,7 @@ import android.widget.ScrollView;
 import android.widget.Toast;
 import com.gavel.mpgtracker.R;
 import com.gavel.mpgtracker.android.app.MPGTrackerApp;
+import com.gavel.mpgtracker.core.model.AppConstants;
 import com.gavel.mpgtracker.core.model.Vehicle;
 import com.gavel.mpgtracker.core.model.VehicleDraft;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -23,6 +24,8 @@ import java.math.BigDecimal;
 public final class VehicleEditorDialog {
 
   private static final int PAD_DP = 16;
+  private static final int YEAR_MAX_DIGITS = 4;
+  private static final int TANK_INT_DIGITS = 2;
   private static final int DECIMAL_INPUT =
       InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
 
@@ -58,13 +61,22 @@ public final class VehicleEditorDialog {
             ? ""
             : existing.tankCapacityGallons().toPlainString();
     String notes = existing == null ? "" : existing.notes();
-    return new Fields(
-        field(context, R.string.vehicle_nickname_hint, nick, InputType.TYPE_CLASS_TEXT),
-        field(context, R.string.vehicle_year_hint, year, InputType.TYPE_CLASS_NUMBER),
-        field(context, R.string.vehicle_make_hint, make, InputType.TYPE_CLASS_TEXT),
-        field(context, R.string.vehicle_model_hint, model, InputType.TYPE_CLASS_TEXT),
-        field(context, R.string.vehicle_tank_hint, tank, DECIMAL_INPUT),
-        field(context, R.string.vehicle_notes_hint, notes, InputType.TYPE_CLASS_TEXT));
+    EditText nickEt =
+        field(context, R.string.vehicle_nickname_hint, nick, InputType.TYPE_CLASS_TEXT);
+    UiHelper.applyMaxLength(nickEt, AppConstants.MAX_NICKNAME_LENGTH);
+    EditText yearEt = field(context, R.string.vehicle_year_hint, year, InputType.TYPE_CLASS_NUMBER);
+    UiHelper.applyMaxLength(yearEt, YEAR_MAX_DIGITS);
+    EditText makeEt = field(context, R.string.vehicle_make_hint, make, InputType.TYPE_CLASS_TEXT);
+    UiHelper.applyMaxLength(makeEt, AppConstants.MAX_SHORT_TEXT_LENGTH);
+    EditText modelEt =
+        field(context, R.string.vehicle_model_hint, model, InputType.TYPE_CLASS_TEXT);
+    UiHelper.applyMaxLength(modelEt, AppConstants.MAX_SHORT_TEXT_LENGTH);
+    EditText tankEt = field(context, R.string.vehicle_tank_hint, tank, DECIMAL_INPUT);
+    UiHelper.applyDecimalFilter(tankEt, TANK_INT_DIGITS, AppConstants.DISTANCE_SCALE);
+    EditText notesEt =
+        field(context, R.string.vehicle_notes_hint, notes, InputType.TYPE_CLASS_TEXT);
+    UiHelper.applyMaxLength(notesEt, AppConstants.MAX_NOTE_LENGTH);
+    return new Fields(nickEt, yearEt, makeEt, modelEt, tankEt, notesEt);
   }
 
   private static ScrollView buildFormView(Context context, Fields f) {

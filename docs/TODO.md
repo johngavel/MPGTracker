@@ -7,8 +7,8 @@ Local task list and backlog for the **MPG Tracker** Android project.
 ## Phase 0 — Setup & GitHub Initialization
 - [x] Initialize `MPGTracker` from `ProjectTemplate` (`com.gavel.mpgtracker`, `:mpg-core`, registered in `repository.sh`).
 - [x] Connect GitHub remote (`git@github.com:johngavel/MPGTracker.git`) and push initial `main` commit.
-- [ ] Generate persistent Android signing keystore (`~/.config/mpgtracker-signing/release.jks`) and create gitignored `keystore.properties` (`chmod 600`).
-- [ ] Configure GitHub Actions signing secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
+- [x] Generate persistent Android signing keystore (`~/.config/mpgtracker-signing/release.jks`) and create gitignored `keystore.properties` (`chmod 600`).
+- [x] Configure GitHub Actions signing secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
 
 ## Phase 1 — Gradle Skeleton, CI/CD & Specification
 - [x] Verify Gradle 9.6.0 multi-module build (`:mpg-core` + `:android-app`), Spotless, Checkstyle, PMD, SpotBugs, ArchUnit, Android Lint, `codespell`, Javadoc, JaCoCo coverage badge, and `./ci.sh`.
@@ -31,6 +31,7 @@ Local task list and backlog for the **MPG Tracker** Android project.
 - [x] Update `docs/TRACEABILITY_MATRIX.md` statuses and remove starter `SampleItem` files.
 
 ## Phase 4 — Release & Polish
+- [x] Complete comprehensive Requirements, Design, Code, and UI reviews; resolve `BUG-001` through `BUG-020` and publish `v0.1.0-rc.2` test release.
 - [ ] Execute [TEST_PLAN.md](TEST_PLAN.md) on a physical Android device.
 - [ ] Bump `appVersion` / `versionCode` in `gradle.properties`, update `CHANGELOG.md`, and cut a `v1.0.0` tag via `.github/workflows/release.yml`.
 - [ ] *(Optional)* Publish `.aab` to Google Play Store per [PLAY_STORE_RELEASE.md](PLAY_STORE_RELEASE.md).

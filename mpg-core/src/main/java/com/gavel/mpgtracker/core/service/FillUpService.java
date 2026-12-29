@@ -23,10 +23,11 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -96,6 +97,23 @@ public final class FillUpService {
   }
 
   /**
+   * Computes dashboard statistics for all vehicles in a single repository read.
+   *
+   * @return map of vehicle UUID to aggregated {@link VehicleStats}
+   * @throws IOException if storage cannot be read
+   */
+  public Map<String, VehicleStats> statsByVehicle() throws IOException {
+    Map<String, List<FillUp>> grouped = groupByVehicle(repository.loadFillUps());
+    Map<String, VehicleStats> result = new HashMap<>();
+    for (Map.Entry<String, List<FillUp>> entry : grouped.entrySet()) {
+      result.put(
+          entry.getKey(),
+          MpgCalculator.computeStats(MpgCalculator.computeFillUps(entry.getValue())));
+    }
+    return Map.copyOf(result);
+  }
+
+  /**
    * Builds a windowed chart {@link TrendSeries} for {@code vehicleId}.
    *
    * @param vehicleId target vehicle UUID
@@ -106,9 +124,30 @@ public final class FillUpService {
    */
   public TrendSeries trendForVehicle(String vehicleId, TrendMetric metric, TrendWindow window)
       throws IOException {
-    int currentYear = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC).getYear();
+    int currentYear = LocalDate.now(clock).getYear();
     return MpgCalculator.buildTrendSeries(
         listComputedForVehicle(vehicleId), metric, window, currentYear);
+  }
+
+  /**
+   * Builds windowed chart {@link TrendSeries} for all vehicles in a single repository read.
+   *
+   * @param metric chart metric
+   * @param window window filter
+   * @return map of vehicle UUID to computed {@link TrendSeries}
+   * @throws IOException if storage cannot be read
+   */
+  public Map<String, TrendSeries> trendsByVehicle(TrendMetric metric, TrendWindow window)
+      throws IOException {
+    int currentYear = LocalDate.now(clock).getYear();
+    Map<String, List<FillUp>> grouped = groupByVehicle(repository.loadFillUps());
+    Map<String, TrendSeries> result = new HashMap<>();
+    for (Map.Entry<String, List<FillUp>> entry : grouped.entrySet()) {
+      List<ComputedFillUp> computed = MpgCalculator.computeFillUps(entry.getValue());
+      result.put(
+          entry.getKey(), MpgCalculator.buildTrendSeries(computed, metric, window, currentYear));
+    }
+    return Map.copyOf(result);
   }
 
   /**
@@ -196,7 +235,7 @@ public final class FillUpService {
   }
 
   private FillUp buildFillUp(String id, FillUpDraft draft, Instant createdAt) {
-    LocalDate today = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
+    LocalDate today = LocalDate.now(clock);
     LocalDate date = draft.date() == null ? today : draft.date();
     ValidationUtils.requireDateInRange(date, today.plusDays(1), "date");
 
@@ -258,6 +297,14 @@ public final class FillUpService {
 
   private List<ComputedFillUp> validateVehicleTimeline(List<FillUp> all, String vehicleId) {
     return MpgCalculator.computeFillUps(filterByVehicle(all, vehicleId));
+  }
+
+  private Map<String, List<FillUp>> groupByVehicle(List<FillUp> all) {
+    Map<String, List<FillUp>> grouped = new HashMap<>();
+    for (FillUp entry : all) {
+      grouped.computeIfAbsent(entry.vehicleId(), k -> new ArrayList<>()).add(entry);
+    }
+    return grouped;
   }
 
   private List<FillUp> filterByVehicle(List<FillUp> all, String vehicleId) {

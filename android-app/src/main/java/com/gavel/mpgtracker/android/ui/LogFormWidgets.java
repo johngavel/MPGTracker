@@ -64,6 +64,8 @@ final class LogFormWidgets {
     et.setFocusable(false);
     et.setClickable(true);
     et.setCursorVisible(false);
+    et.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_calendar, 0);
+    et.setCompoundDrawablePadding(UiHelper.dp(context, GAP_DP));
     LocalDate start = initialDate == null ? LocalDate.now() : initialDate;
     et.setText(formatDisplayDate(start));
     et.setOnClickListener(v -> showDatePicker(context, et));
@@ -323,6 +325,7 @@ final class LogFormWidgets {
     BigDecimal gal = UiHelper.parseDecimalOrNull(textOf(gallonsInput));
     BigDecimal ppg = parseManualPpgOrNull(textOf(ppgInput));
     if (gal == null || ppg == null || gal.compareTo(BigDecimal.ZERO) <= 0) {
+      totalInput.setText("");
       return;
     }
     try {
@@ -336,6 +339,7 @@ final class LogFormWidgets {
     BigDecimal ppg = parseManualPpgOrNull(textOf(ppgInput));
     BigDecimal total = UiHelper.parseDecimalOrNull(textOf(totalInput));
     if (ppg == null || total == null || ppg.compareTo(BigDecimal.ZERO) <= 0) {
+      gallonsInput.setText("");
       return;
     }
     try {
@@ -349,6 +353,7 @@ final class LogFormWidgets {
     BigDecimal gal = UiHelper.parseDecimalOrNull(textOf(gallonsInput));
     BigDecimal total = UiHelper.parseDecimalOrNull(textOf(totalInput));
     if (gal == null || total == null || gal.compareTo(BigDecimal.ZERO) <= 0) {
+      ppgInput.setText("");
       return;
     }
     try {

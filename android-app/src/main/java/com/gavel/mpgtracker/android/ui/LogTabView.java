@@ -6,30 +6,27 @@
 package com.gavel.mpgtracker.android.ui;
 
 import android.content.Context;
+import android.os.Bundle;
 import android.text.InputType;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 import com.gavel.mpgtracker.R;
 import com.gavel.mpgtracker.android.app.MPGTrackerApp;
+import com.gavel.mpgtracker.core.model.AppConstants;
 import com.gavel.mpgtracker.core.model.ComputedFillUp;
 import com.gavel.mpgtracker.core.model.DistanceMode;
-import com.gavel.mpgtracker.core.model.FillUpDraft;
-import com.gavel.mpgtracker.core.model.FuelGrade;
 import com.gavel.mpgtracker.core.model.MpgCalculator;
 import com.gavel.mpgtracker.core.model.Vehicle;
 import com.gavel.mpgtracker.core.model.VehicleDraft;
 import com.google.android.material.button.MaterialButton;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.Optional;
 
 /**
@@ -40,8 +37,9 @@ public final class LogTabView {
 
   private static final int OUTER_PAD_DP = 14;
   private static final int GAP_DP = 8;
-  private static final int DECIMAL_INPUT =
-      InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
+  private static final int FIELD_GALLONS = 0;
+  private static final int FIELD_PPG = 1;
+  private static final int FIELD_TOTAL = 2;
 
   private final Context context;
   private final MPGTrackerApp app;
@@ -54,23 +52,11 @@ public final class LogTabView {
   private final HorizontalScrollView vehicleButtonsBar;
   private final TextView summaryStrip;
   private final RadioGroup modeGroup;
-  private final RadioButton odoRadio;
-  private final RadioButton tripRadio;
-  private final EditText distanceInput;
-  private final EditText gallonsInput;
-  private final EditText ppgInput;
-  private final EditText totalInput;
+  private final LogFormState.Inputs inputs;
   private final MaterialButton moreDetailsBtn;
   private final LinearLayout moreDetailsPanel;
-  private final EditText dateInput;
-  private final Spinner gradeSpinner;
-  private final EditText stationInput;
-  private final EditText notesInput;
   private final TextView previewBanner;
   private final TextView statusBanner;
-  private static final int FIELD_GALLONS = 0;
-  private static final int FIELD_PPG = 1;
-  private static final int FIELD_TOTAL = 2;
 
   private boolean updatingCost;
   private boolean moreExpanded;
@@ -92,7 +78,9 @@ public final class LogTabView {
     this.onDataMutated = onDataMutated;
     this.root = new ScrollView(context);
 
-    this.firstNicknameInput = textInput(R.string.vehicle_nickname_hint);
+    this.firstNicknameInput =
+        LogFormWidgets.createTextInput(
+            context, R.string.vehicle_nickname_hint, InputType.TYPE_CLASS_TEXT);
     this.onboardingCard =
         LogFormWidgets.buildOnboardingCard(context, firstNicknameInput, this::createFirstVehicle);
     this.formContainer = new LinearLayout(context);
@@ -100,21 +88,12 @@ public final class LogTabView {
     this.vehicleButtonsBar = LogFormWidgets.createVehicleBar(context, vehicleButtonsRow);
     this.summaryStrip = LogFormWidgets.createBanner(context, R.drawable.bg_pill, R.color.chip_fg);
     this.modeGroup = new RadioGroup(context);
-    this.odoRadio = LogFormWidgets.createModeRadio(context, R.string.log_mode_odometer);
-    this.tripRadio = LogFormWidgets.createModeRadio(context, R.string.log_mode_trip);
-    this.distanceInput = numInput(R.string.log_trip_hint);
-    this.gallonsInput = numInput(R.string.log_gallons_hint);
-    this.ppgInput = numInput(R.string.log_ppg_hint);
-    this.totalInput = numInput(R.string.log_total_hint);
+    this.inputs = LogFormState.createInputs(context);
     this.moreDetailsBtn =
         LogFormWidgets.createOutlinedBtn(context, R.string.log_more_details_show, this::toggleMore);
-    this.dateInput =
-        LogFormWidgets.createDatePickerField(context, R.string.log_date_hint, LocalDate.now());
-    this.gradeSpinner = LogFormWidgets.createGradeSpinner(context);
-    this.stationInput = textInput(R.string.log_station_hint);
-    this.notesInput = textInput(R.string.log_notes_hint);
     this.moreDetailsPanel =
-        LogFormWidgets.buildMoreDetailsPanel(context, gradeSpinner, stationInput, notesInput);
+        LogFormWidgets.buildMoreDetailsPanel(
+            context, inputs.grade(), inputs.station(), inputs.notes());
     this.previewBanner =
         UiHelper.createMuted(context, context.getString(R.string.log_preview_placeholder));
     this.statusBanner =
@@ -131,17 +110,38 @@ public final class LogTabView {
     formContainer.setOrientation(LinearLayout.VERTICAL);
     statusBanner.setVisibility(View.GONE);
     assembleFormCard();
+    UiHelper.applyMaxLength(firstNicknameInput, AppConstants.MAX_NICKNAME_LENGTH);
     column.addView(onboardingCard);
     column.addView(formContainer);
     root.addView(column);
   }
 
-  private EditText numInput(int hintRes) {
-    return LogFormWidgets.createTextInput(context, hintRes, DECIMAL_INPUT);
+  /**
+   * Saves in-progress form fields across screen rotations.
+   *
+   * @param outState activity state bundle
+   */
+  public void saveState(Bundle outState) {
+    LogFormState.save(outState, inputs, moreExpanded);
   }
 
-  private EditText textInput(int hintRes) {
-    return LogFormWidgets.createTextInput(context, hintRes, InputType.TYPE_CLASS_TEXT);
+  /**
+   * Restores in-progress form fields after screen rotations.
+   *
+   * @param state saved state bundle
+   */
+  public void restoreState(Bundle state) {
+    if (state == null) {
+      return;
+    }
+    updatingCost = true;
+    try {
+      if (LogFormState.restore(state, inputs) != moreExpanded) {
+        toggleMore();
+      }
+    } finally {
+      updatingCost = false;
+    }
   }
 
   /**
@@ -189,6 +189,7 @@ public final class LogTabView {
       return;
     }
     try {
+      statusBanner.setVisibility(View.GONE);
       app.vehicleService().setActiveVehicle(vehicle.id());
       render();
       onDataMutated.run();
@@ -215,14 +216,14 @@ public final class LogTabView {
     formContainer.addView(summaryStrip, LogFormWidgets.marginTop(context, GAP_DP));
     LinearLayout card = UiHelper.createCard(context, GAP_DP);
     modeGroup.setOrientation(LinearLayout.HORIZONTAL);
-    modeGroup.addView(tripRadio);
-    modeGroup.addView(odoRadio);
+    modeGroup.addView(inputs.tripRadio());
+    modeGroup.addView(inputs.odoRadio());
     card.addView(modeGroup);
-    card.addView(distanceInput, LogFormWidgets.marginTop(context, GAP_DP));
-    card.addView(dateInput, LogFormWidgets.marginTop(context, GAP_DP));
-    card.addView(gallonsInput, LogFormWidgets.marginTop(context, GAP_DP));
+    card.addView(inputs.distance(), LogFormWidgets.marginTop(context, GAP_DP));
+    card.addView(inputs.date(), LogFormWidgets.marginTop(context, GAP_DP));
+    card.addView(inputs.gallons(), LogFormWidgets.marginTop(context, GAP_DP));
     card.addView(
-        LogFormWidgets.buildCostRow(context, ppgInput, totalInput),
+        LogFormWidgets.buildCostRow(context, inputs.ppg(), inputs.total()),
         LogFormWidgets.marginTop(context, GAP_DP));
     card.addView(moreDetailsBtn, LogFormWidgets.marginTop(context, GAP_DP));
     card.addView(moreDetailsPanel);
@@ -242,29 +243,52 @@ public final class LogTabView {
           updateDistanceHint();
           updateLivePreview();
         });
-    distanceInput.addTextChangedListener(LogFormWidgets.afterChange(this::updateLivePreview));
-    gallonsInput.addTextChangedListener(
-        LogFormWidgets.afterChange(() -> onFuelFieldEdited(FIELD_GALLONS)));
-    ppgInput.addTextChangedListener(LogFormWidgets.afterChange(() -> onFuelFieldEdited(FIELD_PPG)));
-    ppgInput.setOnFocusChangeListener(
-        (v, hasFocus) -> {
-          if (!hasFocus) {
-            runCostSync(
+    inputs
+        .distance()
+        .addTextChangedListener(
+            LogFormWidgets.afterChange(
                 () -> {
-                  LogFormWidgets.normalizePpgField(
-                      lastEditedField, secondLastEditedField, gallonsInput, ppgInput, totalInput);
+                  if (!updatingCost) {
+                    statusBanner.setVisibility(View.GONE);
+                  }
                   updateLivePreview();
-                });
-          }
-        });
-    totalInput.addTextChangedListener(
-        LogFormWidgets.afterChange(() -> onFuelFieldEdited(FIELD_TOTAL)));
+                }));
+    inputs
+        .gallons()
+        .addTextChangedListener(LogFormWidgets.afterChange(() -> onFuelFieldEdited(FIELD_GALLONS)));
+    inputs
+        .ppg()
+        .addTextChangedListener(LogFormWidgets.afterChange(() -> onFuelFieldEdited(FIELD_PPG)));
+    inputs
+        .ppg()
+        .setOnFocusChangeListener(
+            (v, hasFocus) -> {
+              if (!hasFocus) {
+                normalizePpg();
+                updateLivePreview();
+              }
+            });
+    inputs
+        .total()
+        .addTextChangedListener(LogFormWidgets.afterChange(() -> onFuelFieldEdited(FIELD_TOTAL)));
+  }
+
+  private void normalizePpg() {
+    runCostSync(
+        () ->
+            LogFormWidgets.normalizePpgField(
+                lastEditedField,
+                secondLastEditedField,
+                inputs.gallons(),
+                inputs.ppg(),
+                inputs.total()));
   }
 
   private void onFuelFieldEdited(int field) {
     if (updatingCost) {
       return;
     }
+    statusBanner.setVisibility(View.GONE);
     if (lastEditedField != field) {
       secondLastEditedField = lastEditedField;
       lastEditedField = field;
@@ -272,7 +296,11 @@ public final class LogTabView {
     runCostSync(
         () ->
             LogFormWidgets.deriveThirdFuelField(
-                lastEditedField, secondLastEditedField, gallonsInput, ppgInput, totalInput));
+                lastEditedField,
+                secondLastEditedField,
+                inputs.gallons(),
+                inputs.ppg(),
+                inputs.total()));
     updateLivePreview();
   }
 
@@ -292,12 +320,10 @@ public final class LogTabView {
     if (activeVehicle == null) {
       return;
     }
-    runCostSync(
-        () ->
-            LogFormWidgets.normalizePpgField(
-                lastEditedField, secondLastEditedField, gallonsInput, ppgInput, totalInput));
+    normalizePpg();
     try {
-      ComputedFillUp saved = app.fillUpService().addFillUp(buildDraft(true));
+      ComputedFillUp saved =
+          app.fillUpService().addFillUp(LogFormState.buildDraft(inputs, activeVehicle.id(), true));
       statusBanner.setVisibility(View.VISIBLE);
       statusBanner.setTextColor(ContextCompat.getColor(context, R.color.success_fg));
       statusBanner.setText(LogFormWidgets.formatSavedMessage(context, saved));
@@ -311,84 +337,54 @@ public final class LogTabView {
     }
   }
 
-  private FillUpDraft buildDraft(boolean includeOptional) {
-    DistanceMode mode = selectedMode();
-    BigDecimal dist = UiHelper.parseDecimalOrNull(LogFormWidgets.textOf(distanceInput));
-    String dateText = includeOptional ? LogFormWidgets.textOf(dateInput) : "";
-    LocalDate date = dateText.isEmpty() ? null : LogFormWidgets.parseDisplayDateOrNull(dateText);
-    FuelGrade grade =
-        includeOptional
-            ? FuelGrade.values()[Math.max(0, gradeSpinner.getSelectedItemPosition())]
-            : FuelGrade.UNSPECIFIED;
-    return new FillUpDraft(
-        activeVehicle.id(),
-        date,
-        mode,
-        mode == DistanceMode.ODOMETER ? dist : null,
-        mode == DistanceMode.TRIP ? dist : null,
-        UiHelper.parseDecimalOrNull(LogFormWidgets.textOf(gallonsInput)),
-        LogFormWidgets.parseManualPpgOrNull(LogFormWidgets.textOf(ppgInput)),
-        UiHelper.parseDecimalOrNull(LogFormWidgets.textOf(totalInput)),
-        grade,
-        includeOptional ? LogFormWidgets.textOf(stationInput) : "",
-        includeOptional ? LogFormWidgets.textOf(notesInput) : "");
-  }
-
   private void updateLivePreview() {
     if (activeVehicle == null) {
       return;
     }
-    boolean hasAnyInput =
-        !LogFormWidgets.textOf(distanceInput).isEmpty()
-            || !LogFormWidgets.textOf(gallonsInput).isEmpty()
-            || !LogFormWidgets.textOf(ppgInput).isEmpty()
-            || !LogFormWidgets.textOf(totalInput).isEmpty();
-    var estimate = MpgCalculator.previewEstimate(buildDraft(false), previousOdometer);
-    previewBanner.setText(LogFormWidgets.formatPreview(context, estimate, hasAnyInput));
+    var estimate =
+        MpgCalculator.previewEstimate(
+            LogFormState.buildDraft(inputs, activeVehicle.id(), false), previousOdometer);
+    previewBanner.setText(
+        LogFormWidgets.formatPreview(context, estimate, LogFormState.hasAnyCoreInput(inputs)));
     int colorRes = estimate.valid() && !estimate.baseline() ? R.color.accent : R.color.text_muted;
     previewBanner.setTextColor(ContextCompat.getColor(context, colorRes));
   }
 
   private void applyRememberedMode() {
-    if (odoRadio.isChecked() || tripRadio.isChecked()) {
+    if (inputs.odoRadio().isChecked() || inputs.tripRadio().isChecked()) {
       return;
     }
-    (app.settings().lastDistanceMode() == DistanceMode.ODOMETER ? odoRadio : tripRadio)
+    (app.settings().lastDistanceMode() == DistanceMode.ODOMETER
+            ? inputs.odoRadio()
+            : inputs.tripRadio())
         .setChecked(true);
   }
 
   private void updateDistanceHint() {
-    if (selectedMode() == DistanceMode.TRIP) {
-      distanceInput.setHint(R.string.log_trip_hint);
+    boolean isOdo = inputs.odoRadio().isChecked();
+    UiHelper.applyDistanceFilter(inputs.distance(), isOdo);
+    if (!isOdo) {
+      inputs.distance().setHint(R.string.log_trip_hint);
     } else if (previousOdometer != null) {
-      distanceInput.setHint(
-          context.getString(
-              R.string.log_odometer_prev_hint, UiHelper.formatMiles(previousOdometer)));
+      inputs
+          .distance()
+          .setHint(
+              context.getString(
+                  R.string.log_odometer_prev_hint, UiHelper.formatMiles(previousOdometer)));
     } else {
-      distanceInput.setHint(R.string.log_odometer_hint);
+      inputs.distance().setHint(R.string.log_odometer_hint);
     }
   }
 
   private void resetForm() {
     updatingCost = true;
-    for (EditText et :
-        new EditText[] {
-          distanceInput, gallonsInput, ppgInput, totalInput, stationInput, notesInput
-        }) {
-      et.setText("");
-    }
-    dateInput.setText(LogFormWidgets.formatDisplayDate(LocalDate.now()));
-    gradeSpinner.setSelection(0);
+    LogFormState.reset(inputs);
     lastEditedField = -1;
     secondLastEditedField = -1;
     updatingCost = false;
     moreExpanded = false;
     moreDetailsPanel.setVisibility(View.GONE);
     moreDetailsBtn.setText(R.string.log_more_details_show);
-  }
-
-  private DistanceMode selectedMode() {
-    return odoRadio.isChecked() ? DistanceMode.ODOMETER : DistanceMode.TRIP;
   }
 
   private void toggleMore() {

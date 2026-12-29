@@ -105,6 +105,27 @@ public class UiMockupTest {
     }
   }
 
+  @Test
+  @Config(sdk = 34, qualifiers = "w360dp-h800dp-night-xxhdpi")
+  public void renderDarkModeTabMockups() throws IOException {
+    MPGTrackerApp app = MPGTrackerApp.from(RuntimeEnvironment.getApplication());
+    seedDemoData(app);
+
+    ActivityController<MainActivity> controller =
+        Robolectric.buildActivity(MainActivity.class).create().start().resume().visible();
+    try {
+      MainActivity activity = controller.get();
+      View contentRoot = activity.findViewById(android.R.id.content);
+      BottomNavigationView nav = activity.findViewById(R.id.bottom_navigation);
+      int backgroundColor = ContextCompat.getColor(activity, R.color.canvas_bg);
+
+      captureTab(nav, R.id.nav_log, contentRoot, backgroundColor, "tab_log_dark.png");
+      captureTab(nav, R.id.nav_trends, contentRoot, backgroundColor, "tab_trends_dark.png");
+    } finally {
+      controller.pause().stop().destroy();
+    }
+  }
+
   private static void seedDemoData(MPGTrackerApp app) throws IOException {
     if (!app.vehicleService().listAll().isEmpty()) {
       return;

@@ -78,14 +78,16 @@
   <string name="trends_empty_title">Not Enough Data to Plot</string>
   <string name="trends_empty_subtitle">Log at least 2 tracked fill-ups to view MPG and fuel cost trends.</string>
   <string name="trends_summary">Min: %1$s · Avg: %2$s · Max: %3$s</string>
-  <string name="trends_legend_item">● %1$s — Avg: %2$s (Min %3$s / Max %4$s)</string>
+  <string name="trends_legend_item">● %1$s · Avg %2$s (%3$s–%4$s)</string>
 
   <string name="settings_vehicles_heading">Vehicles</string>
   <string name="settings_add_vehicle_cta">+ Add Vehicle</string>
   <string name="settings_csv_heading">Offline CSV Data</string>
-  <string name="settings_export_active_cta">Export Active Vehicle CSV</string>
+  <string name="settings_export_vehicle_cta">Export Vehicle CSV</string>
+  <string name="settings_export_pick_title">Choose Vehicle to Export</string>
   <string name="settings_export_all_cta">Export All Vehicles CSV</string>
   <string name="settings_import_csv_cta">Import CSV</string>
+  <string name="settings_csv_import_title">CSV Import Result</string>
   <string name="settings_csv_export_ok">Exported CSV successfully</string>
   <plurals name="settings_csv_import_ok">
     <item quantity="one">Imported %1$d fill-up, skipped %2$d duplicates, created %3$d vehicles.</item>

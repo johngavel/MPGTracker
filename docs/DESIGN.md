@@ -11,7 +11,7 @@
 ### 1.1 Architecture Overview
 MPG Tracker follows an **offline-first, layered two-module Java 21 Android architecture** with zero network permissions and strict separation between domain rules and Android UI code:
 
-- **Android Presentation & Platform Layer (`android-app`):** Renders the Portrait/Landscape Material 3 DayNight UI (`@color/accent` `#4682B4`, adaptive launcher icon with `<monochrome>`) across 5 bottom-navigation tabs (**Log**, **Dashboard**, **History**, **Trends**, **Settings**). Cold launch always opens directly on **Log** for immediate data entry (`REQ-2.1.1`). `MainActivity` owns tab routing, the top active-vehicle switcher, `FLAG_KEEP_SCREEN_ON` wake-lock management, toolbar actions, and Storage Access Framework (SAF) CSV export/import launchers. `MPGTrackerApp` wires `LocalRepository`, `AndroidPaths`, `DiagnosticLogManager`, and pure-Java services.
+- **Android Presentation & Platform Layer (`android-app`):** Renders the Portrait/Landscape Material 3 DayNight UI (`@color/accent` `#4682B4`, fuel-pump brand emblem and adaptive launcher icon with `<monochrome>`) across 5 bottom-navigation tabs (**Log**, **Dashboard**, **History**, **Trends**, **Settings**). Cold launch always opens directly on **Log** for immediate data entry (`REQ-2.1.1`). `MainActivity` owns tab routing, configuration-change state restoration (`LogTabView` & `TrendsTabView`), `FLAG_KEEP_SCREEN_ON` wake-lock management, toolbar actions, and Storage Access Framework (SAF) CSV export/import launchers. `MPGTrackerApp` wires `LocalRepository`, `AndroidPaths`, `DiagnosticLogManager`, local `Clock.systemDefaultZone()`, and pure-Java services.
 - **Shared Pure-Java Domain & Storage Core (`mpg-core`):** Pure Java 21 library with zero `android.*`, `androidx.*`, Swing, or UI dependencies (enforced by ArchUnit). Owns immutable domain records, `BigDecimal` MPG/cost calculations, RFC 4180 CSV export/import, `Clock`-injected services, `BuildInfo`, and atomic JSON persistence (`JsonStore`, `SchemaEnvelope`, `LocalRepository`).
 
 ### 1.2 System Architecture Diagram
@@ -19,13 +19,13 @@ MPG Tracker follows an **offline-first, layered two-module Java 21 Android archi
 ```mermaid
 flowchart TB
     subgraph AndroidUI["Android Application (android-app — Java 21 + Views + Material 3)"]
-        Nav["MainActivity (5 Tabs, Vehicle Switcher, SAF CSV, Wake Lock)"]
-        UI["Tab Views & Dialogs (LogTabView, DashboardTabView, HistoryTabView, TrendsTabView, TrendChartView, SettingsTabView, EditFillUpDialog, VehicleEditorDialog)"]
+        Nav["MainActivity (5 Tabs, State Restore, SAF CSV, Wake Lock)"]
+        UI["Tab Views, Helpers & Dialogs (LogTabView, LogFormWidgets, LogFormState, DashboardTabView, HistoryTabView, TrendsTabView, TrendChartView, SettingsTabView, EditFillUpDialog, VehicleEditorDialog, UiHelper)"]
         App["MPGTrackerApp, AndroidPaths & DiagnosticLogManager"]
     end
 
     subgraph Core["Pure-Java Domain & Persistence Core (mpg-core — Zero Android Imports)"]
-        Services["Services (VehicleService, FillUpService, MpgCalculator, CsvTransferService, BuildInfo)"]
+        Services["Services (VehicleService, FillUpService, MpgCalculator, TrendAnalytics, CsvTransferService, CsvCodec, BuildInfo)"]
         Models["Immutable Records & Enums (Vehicle, FillUp, ComputedFillUp, VehicleStats, TrendSeries, AppSettings)"]
         Repo["LocalRepository & JsonStore (Atomic .tmp/.bak + SchemaEnvelope)"]
     end
@@ -99,12 +99,12 @@ All domain types are immutable Java `record`s or `enum`s validating invariants o
 - **Live Preview:** `MpgCalculator.previewEstimate(...)` evaluates unsaved form inputs against the vehicle's latest odometer reading so `LogTabView` displays live estimated MPG and `$/mi` without mutating state.
 
 ### 2.3 Services & Atomic Persistence (`REQ-2.2`, `REQ-2.5`, `REQ-3.1`)
-- **`VehicleService`:** Manages vehicle CRUD, archive/unarchive, active vehicle persistence in `AppSettings`, and automatic fallback to the next non-archived vehicle on archive/delete.
-- **`FillUpService`:** Manages fill-up CRUD, validates odometer monotonicity across chronologically neighboring entries on add/edit, recomputes derived metrics automatically, and exposes `latestOdometerFor(vehicleId)`.
-- **`CsvTransferService`:**
+- **`VehicleService`:** Manages vehicle CRUD (enforcing case-insensitive unique nicknames across all vehicles including archived), archive/unarchive, active vehicle persistence in `AppSettings`, and automatic fallback to the next non-archived vehicle on archive/delete.
+- **`FillUpService`:** Manages fill-up CRUD, validates odometer monotonicity across chronologically neighboring entries on add/edit, recomputes derived metrics automatically, and exposes `latestOdometerForVehicle(vehicleId)`, `statsByVehicle()`, and `trendsByVehicle(metric, window)` for single-read batch renders.
+- **`CsvTransferService` & `CsvCodec`:**
   - Pure-Java RFC 4180 writer/parser supporting quoted fields, embedded commas, escaped `""`, and CRLF/LF newlines.
   - Fixed header: `vehicle_nickname,date,distance_mode,odometer_miles,trip_miles,gallons,price_per_gallon,total_cost,mpg,fuel_grade,station,notes`.
-  - Transactional import validates all rows before committing, matches or creates vehicles by trimmed case-insensitive `vehicle_nickname` (or legacy `vehicle_name` alias; defaults to active vehicle when omitted), skips exact duplicates, and returns `CsvImportResult(importedCount, skippedDuplicates, errors)`.
+  - Transactional import validates all rows (including malformed dates) before committing, matches or creates vehicles by trimmed case-insensitive `vehicle_nickname` (or legacy `vehicle_name` alias; defaults to active vehicle when omitted), skips exact duplicates, and returns `CsvImportResult(importedCount, skippedDuplicates, createdVehicles, errors)`.
 - **`LocalRepository` & `JsonStore`:** Persists `vehicles.json`, `fillups.json`, and `settings.json` under `Context.getFilesDir()/mpgtracker/`. Every write wraps data in `SchemaEnvelope` (`schemaVersion = 1`), writes to `*.tmp`, backs up the prior file to `*.bak`, and atomically moves `*.tmp` into place. Reads reject future schema versions with `SchemaVersionException` and recover automatically from `*.bak` on corruption.
 
 ---
@@ -122,10 +122,10 @@ All domain types are immutable Java `record`s or `enum`s validating invariants o
 - **`DashboardTabView` (`REQ-2.4.1`):** Displays all active vehicles, collecting each vehicle's fuel data into its own Material card headed by the vehicle's **Nickname** (Last MPG + delta vs. average, Overall/Recent-5/Best/Worst MPG, Average `$/mi` & `$/gal`, and Totals).
 - **`HistoryTabView` + `FillUpListAdapter` + `EditFillUpDialog` (`REQ-2.3.3`):** Month/Year sectioned `ListView`/`RecyclerView` reusing `item_section_header.xml` and `item_list_row.xml` with `≥ 48dp` touch targets, tap-to-edit modal dialog, and delete confirmation.
 - **`TrendsTabView` + `TrendChartView` (`REQ-2.4.2`):** Horizontal vehicle filter bar (**All** + one highlighted button per active vehicle **Nickname**), metric toggle (**MPG**, **$/gal**, **$/mi**), window selector (**Last 10**, **Last 25**, **This Year**, **All Time**), and a custom Canvas `TrendChartView` that overlays all plottable vehicles in distinct colors on a shared date X-axis with a color-coded legend when **All** is selected, or focuses on a single vehicle with its dashed average reference line when filtered (no network or WebView; renders cleanly in Robolectric Native Graphics).
-- **`SettingsTabView` + `VehicleEditorDialog` (`REQ-2.2`, `REQ-2.5`, `REQ-2.6.1`):** Vehicle management list (Add, Edit, Archive/Unarchive, Delete with fill-up count confirmation), CSV Export Active / Export All / Import buttons wired to SAF launchers in `MainActivity`, Material 3 Theme selector (**System / Light / Dark**), **Keep screen awake** toggle, and **About & Diagnostic Logs**.
+- **`SettingsTabView` + `VehicleEditorDialog` (`REQ-2.2`, `REQ-2.5`, `REQ-2.6.1`):** Vehicle management list (Add, Edit, Archive/Unarchive, Delete with fill-up count confirmation), CSV **Export Vehicle CSV** (with picker when >1 vehicle exists) / **Export All Vehicles CSV** / **Import CSV** (with summary & error dialog) buttons wired to SAF launchers in `MainActivity`, Material 3 Theme selector (**System / Light / Dark**), **Keep screen awake** toggle, and **About & Diagnostic Logs**.
 
 ### 3.3 Theme & Accessibility
-- Centralized `@color/accent` (`#4682B4`) and `@color/accent_dark` (`#36648B`) in `values/colors.xml`, with DayNight surface palettes in `values/colors.xml` and `values-night/colors.xml`.
+- Centralized `@color/accent` (`#4682B4`), `@color/accent_dark` (`#36648B`), and DayNight multi-series chart palette (`@color/chart_series_1`..`5`) in `values/colors.xml` and `values-night/colors.xml`.
 - Minimum `48dp` touch targets and WCAG AA contrast across Light and Dark modes.
 
 ---

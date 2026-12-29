@@ -77,6 +77,23 @@ class CsvTransferServiceTest {
     assertTrue(repo.loadFillUps().isEmpty());
   }
 
+  @Test
+  @DisplayName("CSV import reports malformed dates as row errors instead of throwing")
+  void csvTransfer_handlesMalformedDateGracefully(@TempDir Path tempDir) throws IOException {
+    LocalRepository repo = new LocalRepository(tempDir);
+    CsvTransferService csv = new CsvTransferService(repo, FIXED_CLOCK);
+
+    String badDateCsv =
+        "vehicle_nickname,date,distance_mode,odometer_miles,trip_miles,"
+            + "gallons,price_per_gallon,total_cost\n"
+            + "Truck,12/28/2026,TRIP,,250.0,10.000,3.459,34.59\n";
+
+    CsvImportResult result = csv.importCsv(badDateCsv, null);
+    assertFalse(result.errors().isEmpty());
+    assertTrue(result.errors().get(0).startsWith("Row 2:"));
+    assertEquals(0, result.importedCount());
+  }
+
   private static String seedAndExportSampleCsv(Path srcDir) throws IOException {
     LocalRepository srcRepo = new LocalRepository(srcDir);
     VehicleService srcVehicles = new VehicleService(srcRepo, FIXED_CLOCK);

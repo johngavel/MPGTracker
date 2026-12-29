@@ -33,7 +33,7 @@
 #### `REQ-2.1.1` Startup Quick-Entry Shell & Tab Navigation
 - Provide a single-activity Material 3 shell (`activity_main.xml`) with top `MaterialToolbar` and bottom navigation tabs (without a redundant global vehicle-switcher bar, since each screen exposes direct inline vehicle **Nickname** buttons or per-vehicle cards):
   - **Log** *(default startup tab)* — streamlined fill-up entry form so the user can open the app, input fuel data, and confirm immediately without navigating through menus.
-  - **Dashboard** — active vehicle summary metrics.
+  - **Dashboard** — summary metric cards for every active vehicle.
   - **History** — chronological fill-up history with tap-to-edit and delete.
   - **Trends** — interactive offline MPG and cost trend charts.
   - **Settings** — vehicle management, CSV export/import, theme, wake lock, and diagnostics.
@@ -47,12 +47,12 @@
 - Allow creating, editing, archiving/unarchiving, and deleting vehicles.
 - Each vehicle record stores:
   - Stable UUID `id`
-  - Required non-blank **`nickname`** (e.g., `"Daily Civic"`, `"Work Truck"`) — the primary identifier shown on the startup **Log** screen, quick vehicle switcher, Dashboard, History, Trends, and CSV export
+  - Required non-blank, case-insensitive unique **`nickname`** (e.g., `"Daily Civic"`, `"Work Truck"`) across all vehicles (including archived) — the primary identifier shown on the startup **Log** screen, quick vehicle switcher, Dashboard, History, Trends, and CSV export
   - Optional `year`, `make`, `model` (shown as secondary vehicle details in Settings and vehicle pickers when provided), `tankCapacityGallons`, and `notes`
   - `archived` boolean flag (archived vehicles are hidden from the quick switcher by default while preserving their historical fill-ups and remaining accessible in Settings).
 
 #### `REQ-2.2.2` Active Vehicle Selection & Safe Deletion
-- Switching the active vehicle immediately updates Log (including previous odometer hint), Dashboard, History, and Trends views.
+- Switching the active vehicle via inline nickname buttons immediately updates Log (including previous odometer hint) and History, while Dashboard displays all active vehicles simultaneously and Trends provides an **All** + per-vehicle filter bar.
 - Deleting a vehicle requires explicit user confirmation displaying the number of associated fill-up records that will be permanently removed (and encouraging Archive as a non-destructive alternative).
 - When the active vehicle is archived or deleted, automatically select the next available non-archived vehicle (or show the empty-vehicle onboarding state if none remain).
 
@@ -66,13 +66,13 @@
      - **Distance input mode** (segmented toggle, **Trip** primary/default on fresh install, remembering last-used mode):
        - **Trip Distance (`TRIP`, default):** direct trip miles driven since the last fill-up (`XXX.X`).
        - **Odometer (`ODOMETER`, secondary):** current odometer reading in miles (`XXXXXX.X`, displaying the previous odometer reading as a helper hint); distance driven is automatically derived from the immediately preceding odometer reading for that vehicle.
-     - **Date (`YYYY-MM-DD`):** directly under Trip/Odometer, pre-populated with today's date (via injectable `Clock`) and opening a calendar date picker on tap.
+     - **Date (`MMM d, yyyy` display, ISO `YYYY-MM-DD` storage):** directly under Trip/Odometer with a trailing calendar icon, pre-populated with today's local date (via injectable `Clock`) and opening a calendar date picker on tap.
      - **Fuel volume & cost (3-way auto-derivation):** **Gallons** (`XX.XXX`), **Price per gallon (`$/gal`, `XX.XX9`)**, and **Total cost (`$`, `XXX.XX`)**. Entering any **two** of the three automatically derives the third (`totalCost = gallons × pricePerGallon`, `pricePerGallon = totalCost / gallons`, or `gallons = totalCost / pricePerGallon`, rounded `HALF_UP` to exact scales). All three fields remain editable.
   3. **Collapsible "More details" section (collapsed by default):**
      - **Fuel grade:** `Unspecified`, `Regular (87)`, `Mid-Grade (89)`, `Premium (91/93)`, `Diesel`, or `E85`
      - **Station name** (optional short text)
      - **Notes** (optional free text)
-  4. **Live Estimate Preview Strip:** Dynamically updates as the user types to preview estimated **MPG** and **cost per mile (`$/mi`)** (or `Baseline odometer entry` when no prior odometer exists) before confirming.
+  4. **Live Estimate Preview Caption:** Plain subtle caption text (`Est. MPG: —` when empty) that dynamically updates as the user types to preview estimated **MPG** and **cost per mile (`$/mi`)** (or `Baseline odometer entry` when no prior odometer exists) before confirming.
   5. **Save / Confirm Button:** Atomically persists the fill-up, stays on the **Log** screen, immediately refreshes the Last/Avg MPG strip and previous-odometer hint, displays a confirmation with the saved MPG (or `Baseline`), and resets the form (re-collapsing "More details") ready for the next entry.
 
 #### `REQ-2.3.2` MPG, Cost Calculations & Validation Rules
@@ -137,7 +137,7 @@
 ### 2.5 Data Portability (CSV Export & Import)
 
 #### `REQ-2.5.1` Offline CSV Export (SAF)
-- Allow exporting either the **active vehicle** or **all vehicles** to a UTF-8 RFC 4180 CSV file via Android Storage Access Framework (`ACTION_CREATE_DOCUMENT`).
+- Allow exporting either a **selected vehicle** (**Export Vehicle CSV**, opening a quick vehicle picker when more than one vehicle exists) or **all vehicles** (**Export All Vehicles CSV**) to a UTF-8 RFC 4180 CSV file via Android Storage Access Framework (`ACTION_CREATE_DOCUMENT`).
 - CSV columns (in fixed order):
   `vehicle_nickname,date,distance_mode,odometer_miles,trip_miles,gallons,price_per_gallon,total_cost,mpg,fuel_grade,station,notes`
 - Properly quote and escape fields containing commas, quotes, or newlines in `:mpg-core`.
@@ -147,7 +147,7 @@
 - Parse and validate all rows in `:mpg-core` before mutating persisted state:
   - Match `vehicle_nickname` (case-insensitive trimmed match; also accepting legacy `vehicle_name` header alias) to an existing vehicle or automatically create a new vehicle when absent; if the column is blank/omitted, import into the currently active vehicle.
   - Deduplicate exact matching entries (same vehicle, date, distance mode, odometer/trip miles, gallons, and total cost) so re-importing an exported file is idempotent.
-  - Present a clear post-import summary showing imported count, skipped duplicate count, and any row-level validation errors.
+  - Present a clear post-import summary dialog showing imported count, skipped duplicate count, auto-created vehicles, and any row-level validation errors.
 
 ### 2.6 Settings, Theme & Diagnostics
 

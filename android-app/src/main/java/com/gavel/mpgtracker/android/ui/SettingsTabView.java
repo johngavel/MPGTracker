@@ -242,7 +242,7 @@ public final class SettingsTabView {
     LinearLayout card = UiHelper.createCard(context, GAP_DP);
     card.addView(UiHelper.createHeading(context, context.getString(R.string.settings_csv_heading)));
     card.addView(
-        outlinedBtn(R.string.settings_export_active_cta, host::onExportActiveCsv),
+        outlinedBtn(R.string.settings_export_vehicle_cta, host::onExportActiveCsv),
         marginTop(GAP_DP));
     card.addView(
         outlinedBtn(R.string.settings_export_all_cta, host::onExportAllCsv), marginTop(GAP_DP / 2));

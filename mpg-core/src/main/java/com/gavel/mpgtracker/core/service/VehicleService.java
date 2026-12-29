@@ -132,6 +132,7 @@ public final class VehicleService {
             draft.notes(),
             false,
             clock.instant());
+    requireUniqueNickname(vehicles, created.nickname(), null);
     vehicles.add(created);
     repository.saveVehicles(vehicles);
     ensureActiveSelection(vehicles, created.id());
@@ -164,12 +165,26 @@ public final class VehicleService {
                 draft.notes(),
                 existing.archived(),
                 existing.createdAt());
+        requireUniqueNickname(vehicles, updated.nickname(), existing.id());
         vehicles.set(i, updated);
         repository.saveVehicles(vehicles);
         return updated;
       }
     }
     throw new IllegalArgumentException("Vehicle not found: " + vehicleId);
+  }
+
+  private static void requireUniqueNickname(
+      List<Vehicle> vehicles, String nickname, String ignoreVehicleId) {
+    for (Vehicle existing : vehicles) {
+      if (ignoreVehicleId != null && existing.id().equals(ignoreVehicleId)) {
+        continue;
+      }
+      if (existing.nickname().equalsIgnoreCase(nickname)) {
+        throw new IllegalArgumentException(
+            "A vehicle with nickname \"" + nickname + "\" already exists");
+      }
+    }
   }
 
   /**

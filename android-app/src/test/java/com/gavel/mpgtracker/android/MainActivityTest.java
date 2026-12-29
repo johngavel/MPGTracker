@@ -10,6 +10,11 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Dialog;
+import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import com.gavel.mpgtracker.R;
 import com.gavel.mpgtracker.android.app.MPGTrackerApp;
@@ -27,6 +32,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.fakes.RoboMenuItem;
 import org.robolectric.shadows.ShadowDialog;
@@ -83,5 +90,114 @@ public class MainActivityTest {
     assertNotNull(dialog);
     assertTrue(MPGTrackerApp.from(activity).logManager().readAll().contains("App started"));
     dialog.dismiss();
+  }
+
+  @Test
+  public void logTabDerivesGallonsFromPriceAndTotalAndSavesCleanly() throws IOException {
+    MPGTrackerApp app = MPGTrackerApp.from(RuntimeEnvironment.getApplication());
+    Vehicle civic = app.vehicleService().addVehicle(VehicleDraft.ofNickname("Daily Civic"));
+
+    MainActivity activity =
+        Robolectric.buildActivity(MainActivity.class).create().start().resume().get();
+    View root = activity.findViewById(R.id.tab_container);
+    EditText trip = findEditTextByHint(root, activity.getString(R.string.log_trip_hint));
+    EditText gal = findEditTextByHint(root, activity.getString(R.string.log_gallons_hint));
+    EditText ppg = findEditTextByHint(root, activity.getString(R.string.log_ppg_hint));
+    EditText total = findEditTextByHint(root, activity.getString(R.string.log_total_hint));
+    Button saveBtn = findButtonByText(root, activity.getString(R.string.log_save_cta));
+
+    trip.setText("320.5");
+    ppg.setText("3.459");
+    total.setText("34.59");
+    assertEquals("10.000", gal.getText().toString());
+
+    saveBtn.performClick();
+    assertEquals(1, app.fillUpService().listComputedForVehicle(civic.id()).size());
+    assertEquals("", trip.getText().toString());
+    assertEquals("", gal.getText().toString());
+  }
+
+  @Test
+  public void logTabInputFiltersEnforceDigitScope() throws IOException {
+    MPGTrackerApp app = MPGTrackerApp.from(RuntimeEnvironment.getApplication());
+    app.vehicleService().addVehicle(VehicleDraft.ofNickname("Filter Car"));
+
+    MainActivity activity =
+        Robolectric.buildActivity(MainActivity.class).create().start().resume().get();
+    View root = activity.findViewById(R.id.tab_container);
+    EditText trip = findEditTextByHint(root, activity.getString(R.string.log_trip_hint));
+    EditText gal = findEditTextByHint(root, activity.getString(R.string.log_gallons_hint));
+
+    trip.setText("1234.5");
+    assertEquals("", trip.getText().toString());
+    trip.setText("321.5");
+    assertEquals("321.5", trip.getText().toString());
+
+    gal.setText("12.3456");
+    assertEquals("", gal.getText().toString());
+    gal.setText("12.345");
+    assertEquals("12.345", gal.getText().toString());
+  }
+
+  @Test
+  public void rotationPreservesSelectedTabAndLogDraft() throws IOException {
+    MPGTrackerApp app = MPGTrackerApp.from(RuntimeEnvironment.getApplication());
+    app.vehicleService().addVehicle(VehicleDraft.ofNickname("Daily Civic"));
+    Vehicle truck = app.vehicleService().addVehicle(VehicleDraft.ofNickname("Work Truck"));
+
+    ActivityController<MainActivity> first =
+        Robolectric.buildActivity(MainActivity.class).create().start().resume();
+    MainActivity act1 = first.get();
+    View root1 = act1.findViewById(R.id.tab_container);
+    findButtonByText(root1, "Work Truck").performClick();
+    assertEquals(truck.id(), app.vehicleService().getActiveVehicle().orElseThrow().id());
+
+    EditText trip1 = findEditTextByHint(root1, act1.getString(R.string.log_trip_hint));
+    trip1.setText("250.5");
+    ((BottomNavigationView) act1.findViewById(R.id.bottom_navigation))
+        .setSelectedItemId(R.id.nav_trends);
+
+    Bundle saved = new Bundle();
+    first.saveInstanceState(saved).pause().stop().destroy();
+
+    MainActivity act2 =
+        Robolectric.buildActivity(MainActivity.class).create(saved).start().resume().get();
+    BottomNavigationView nav2 = act2.findViewById(R.id.bottom_navigation);
+    assertEquals(R.id.nav_trends, nav2.getSelectedItemId());
+    nav2.setSelectedItemId(R.id.nav_log);
+    EditText trip2 =
+        findEditTextByHint(
+            act2.findViewById(R.id.tab_container), act2.getString(R.string.log_trip_hint));
+    assertEquals("250.5", trip2.getText().toString());
+  }
+
+  private static EditText findEditTextByHint(View root, String hint) {
+    if (root instanceof EditText et && et.getHint() != null && hint.contentEquals(et.getHint())) {
+      return et;
+    }
+    if (root instanceof ViewGroup group) {
+      for (int i = 0; i < group.getChildCount(); i++) {
+        EditText found = findEditTextByHint(group.getChildAt(i), hint);
+        if (found != null) {
+          return found;
+        }
+      }
+    }
+    return null;
+  }
+
+  private static Button findButtonByText(View root, String label) {
+    if (root instanceof Button btn && label.contentEquals(btn.getText())) {
+      return btn;
+    }
+    if (root instanceof ViewGroup group) {
+      for (int i = 0; i < group.getChildCount(); i++) {
+        Button found = findButtonByText(group.getChildAt(i), label);
+        if (found != null) {
+          return found;
+        }
+      }
+    }
+    return null;
   }
 }

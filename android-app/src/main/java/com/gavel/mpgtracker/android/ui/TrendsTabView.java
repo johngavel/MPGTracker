@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
@@ -27,6 +28,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Trends tab displaying either a single overlaid multi-vehicle comparison chart (when {@code All}
@@ -34,14 +36,21 @@ import java.util.List;
  */
 public final class TrendsTabView {
 
+  private static final String STATE_VEHICLE = "trends_vehicle";
+  private static final String STATE_METRIC = "trends_metric";
+  private static final String STATE_WINDOW = "trends_window";
   private static final int OUTER_PAD_DP = 14;
   private static final int GAP_DP = 8;
   private static final int CHIP_PAD_DP = 4;
   private static final int STROKE_DP = 1;
   private static final int MIN_TOUCH_DP = 48;
   private static final int LEGEND_SP = 12;
-  private static final int[] EXTRA_PALETTE = {
-    0xFF0F766E, 0xFFD97706, 0xFF7C3AED, 0xFFBE123C, 0xFF0284C7
+  private static final int[] EXTRA_COLOR_RES = {
+    R.color.chart_series_1,
+    R.color.chart_series_2,
+    R.color.chart_series_3,
+    R.color.chart_series_4,
+    R.color.chart_series_5
   };
 
   private final Context context;
@@ -95,6 +104,37 @@ public final class TrendsTabView {
     return root;
   }
 
+  /**
+   * Saves selected Trends filters across configuration changes.
+   *
+   * @param outState activity state bundle
+   */
+  public void saveState(Bundle outState) {
+    outState.putString(STATE_VEHICLE, selectedVehicleId);
+    outState.putString(STATE_METRIC, selectedMetric.name());
+    outState.putString(STATE_WINDOW, selectedWindow.name());
+  }
+
+  /**
+   * Restores selected Trends filters after configuration changes.
+   *
+   * @param savedState activity state bundle
+   */
+  public void restoreState(Bundle savedState) {
+    if (savedState == null) {
+      return;
+    }
+    selectedVehicleId = savedState.getString(STATE_VEHICLE, null);
+    String metricName = savedState.getString(STATE_METRIC, null);
+    if (metricName != null) {
+      selectedMetric = TrendMetric.valueOf(metricName);
+    }
+    String windowName = savedState.getString(STATE_WINDOW, null);
+    if (windowName != null) {
+      selectedWindow = TrendWindow.valueOf(windowName);
+    }
+  }
+
   /** Re-renders vehicle/metric/window filter buttons and the overlaid or filtered chart card. */
   public void render() {
     chartsContainer.removeAllViews();
@@ -120,15 +160,16 @@ public final class TrendsTabView {
 
   private List<TrendChartView.SeriesEntry> collectPlottableSeries(List<Vehicle> vehicles)
       throws IOException {
+    Map<String, TrendSeries> seriesByVehicle =
+        app.fillUpService().trendsByVehicle(selectedMetric, selectedWindow);
     List<TrendChartView.SeriesEntry> result = new ArrayList<>();
     for (int i = 0; i < vehicles.size(); i++) {
       Vehicle vehicle = vehicles.get(i);
       if (selectedVehicleId != null && !vehicle.id().equals(selectedVehicleId)) {
         continue;
       }
-      TrendSeries series =
-          app.fillUpService().trendForVehicle(vehicle.id(), selectedMetric, selectedWindow);
-      if (series.points().size() >= 2) {
+      TrendSeries series = seriesByVehicle.get(vehicle.id());
+      if (series != null && series.points().size() >= 2) {
         result.add(new TrendChartView.SeriesEntry(vehicle.nickname(), series, colorForIndex(i)));
       }
     }
@@ -166,13 +207,21 @@ public final class TrendsTabView {
             R.string.trends_legend_item,
             entry.label(),
             formatMetric(entry.series().averageValue()),
-            formatMetric(entry.series().minValue()),
-            formatMetric(entry.series().maxValue())));
+            formatCompactNumber(entry.series().minValue()),
+            formatCompactNumber(entry.series().maxValue())));
     tv.setTextSize(LEGEND_SP);
     tv.setTextColor(entry.color());
     tv.setTypeface(tv.getTypeface(), Typeface.BOLD);
     tv.setPadding(0, 0, 0, UiHelper.dp(context, CHIP_PAD_DP));
     return tv;
+  }
+
+  private String formatCompactNumber(BigDecimal value) {
+    return switch (selectedMetric) {
+      case MPG -> UiHelper.formatMpg(value);
+      case PRICE_PER_GALLON -> UiHelper.formatPpg(value);
+      case COST_PER_MILE -> UiHelper.formatCostPerMile(value);
+    };
   }
 
   private void renderVehicleFilterButtons(List<Vehicle> vehicles) {
@@ -235,7 +284,8 @@ public final class TrendsTabView {
     if (index == 0) {
       return ContextCompat.getColor(context, R.color.accent);
     }
-    return EXTRA_PALETTE[(index - 1) % EXTRA_PALETTE.length];
+    int colorRes = EXTRA_COLOR_RES[(index - 1) % EXTRA_COLOR_RES.length];
+    return ContextCompat.getColor(context, colorRes);
   }
 
   private LinearLayout createHorizontalRow(int topMarginDp) {

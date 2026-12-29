@@ -33,6 +33,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 /**
  * Single-activity host coordinating 5 bottom-navigation tabs (cold-launching on Log), the active
@@ -61,6 +62,7 @@ public class MainActivity extends AppCompatActivity {
   private SettingsTabView settingsTab;
   private int currentTabIndex = TAB_LOG;
   private boolean exportAllMode;
+  private String exportVehicleId;
 
   private final ActivityResultLauncher<String> exportCsvLauncher =
       registerForActivityResult(
@@ -82,6 +84,10 @@ public class MainActivity extends AppCompatActivity {
 
     initTabs();
     applyKeepScreenOn();
+    if (savedInstanceState != null) {
+      logTab.restoreState(savedInstanceState);
+      trendsTab.restoreState(savedInstanceState);
+    }
 
     // Cold launch always opens directly to Log (REQ-2.1.1); rotations preserve current tab.
     int initialIndex =
@@ -98,6 +104,12 @@ public class MainActivity extends AppCompatActivity {
   protected void onSaveInstanceState(Bundle outState) {
     super.onSaveInstanceState(outState);
     outState.putInt(STATE_TAB_INDEX, currentTabIndex);
+    if (logTab != null) {
+      logTab.saveState(outState);
+    }
+    if (trendsTab != null) {
+      trendsTab.saveState(outState);
+    }
   }
 
   @Override
@@ -193,8 +205,41 @@ public class MainActivity extends AppCompatActivity {
   }
 
   private void launchExport(boolean allVehicles) {
-    this.exportAllMode = allVehicles;
-    exportCsvLauncher.launch(allVehicles ? "mpgtracker-all.csv" : "mpgtracker-vehicle.csv");
+    if (allVehicles) {
+      this.exportAllMode = true;
+      this.exportVehicleId = null;
+      exportCsvLauncher.launch("mpgtracker-all.csv");
+      return;
+    }
+    try {
+      List<Vehicle> all = app.vehicleService().listAll();
+      if (all.isEmpty()) {
+        Toast.makeText(this, R.string.dashboard_empty_title, Toast.LENGTH_SHORT).show();
+        return;
+      }
+      if (all.size() == 1) {
+        startSingleVehicleExport(all.get(0));
+        return;
+      }
+      String[] labels = new String[all.size()];
+      for (int i = 0; i < all.size(); i++) {
+        labels[i] = all.get(i).nickname();
+      }
+      new MaterialAlertDialogBuilder(this)
+          .setTitle(R.string.settings_export_pick_title)
+          .setItems(labels, (d, which) -> startSingleVehicleExport(all.get(which)))
+          .show();
+    } catch (IOException ex) {
+      Toast.makeText(this, ex.getMessage(), Toast.LENGTH_LONG).show();
+    }
+  }
+
+  private void startSingleVehicleExport(Vehicle vehicle) {
+    this.exportAllMode = false;
+    this.exportVehicleId = vehicle.id();
+    String slug =
+        vehicle.nickname().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "-");
+    exportCsvLauncher.launch("mpgtracker-" + slug + ".csv");
   }
 
   private void handleExportUri(Uri uri) {
@@ -218,11 +263,15 @@ public class MainActivity extends AppCompatActivity {
     if (exportAllMode) {
       return app.csvTransferService().exportAllVehiclesCsv();
     }
-    Vehicle active =
-        app.vehicleService()
-            .getActiveVehicle()
-            .orElseThrow(() -> new IllegalStateException("No active vehicle to export"));
-    return app.csvTransferService().exportVehicleCsv(active.id());
+    String targetId = exportVehicleId;
+    if (targetId == null) {
+      targetId =
+          app.vehicleService()
+              .getActiveVehicle()
+              .map(Vehicle::id)
+              .orElseThrow(() -> new IllegalStateException("No vehicle selected to export"));
+    }
+    return app.csvTransferService().exportVehicleCsv(targetId);
   }
 
   private void handleImportUri(Uri uri) {
@@ -233,22 +282,24 @@ public class MainActivity extends AppCompatActivity {
       String raw = readUtf8(uri);
       String activeId = app.vehicleService().getActiveVehicle().map(Vehicle::id).orElse(null);
       CsvImportResult res = app.csvTransferService().importCsv(raw, activeId);
-      if (!res.errors().isEmpty()) {
-        Toast.makeText(this, String.join("\n", res.errors()), Toast.LENGTH_LONG).show();
-        return;
-      }
-      Toast.makeText(
-              this,
-              getResources()
+      String message =
+          res.errors().isEmpty()
+              ? getResources()
                   .getQuantityString(
                       R.plurals.settings_csv_import_ok,
                       res.importedCount(),
                       res.importedCount(),
                       res.skippedDuplicates(),
-                      res.createdVehicles()),
-              Toast.LENGTH_LONG)
+                      res.createdVehicles())
+              : String.join("\n", res.errors());
+      new MaterialAlertDialogBuilder(this)
+          .setTitle(R.string.settings_csv_import_title)
+          .setMessage(message)
+          .setPositiveButton(R.string.about_close, null)
           .show();
-      onDataChanged();
+      if (res.errors().isEmpty()) {
+        onDataChanged();
+      }
     } catch (IOException ex) {
       Toast.makeText(this, ex.getMessage(), Toast.LENGTH_LONG).show();
     }

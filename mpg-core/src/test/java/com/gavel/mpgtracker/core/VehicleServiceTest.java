@@ -112,4 +112,26 @@ class VehicleServiceTest {
             vehicles.addVehicle(
                 new VehicleDraft("Valid", 2024, "", "", new BigDecimal("100.0"), "")));
   }
+
+  @Test
+  @DisplayName("VehicleService rejects duplicate nicknames case-insensitively including archived")
+  void vehicleService_rejectsDuplicateNicknames(@TempDir Path tempDir) throws IOException {
+    LocalRepository repo = new LocalRepository(tempDir);
+    VehicleService vehicles = new VehicleService(repo, FIXED_CLOCK);
+
+    Vehicle civic = vehicles.addVehicle(VehicleDraft.ofNickname("Daily Civic"));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> vehicles.addVehicle(VehicleDraft.ofNickname("daily civic")));
+
+    vehicles.setArchived(civic.id(), true);
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> vehicles.addVehicle(VehicleDraft.ofNickname("DAILY CIVIC")));
+
+    Vehicle truck = vehicles.addVehicle(VehicleDraft.ofNickname("Work Truck"));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> vehicles.updateVehicle(truck.id(), VehicleDraft.ofNickname("Daily Civic")));
+  }
 }

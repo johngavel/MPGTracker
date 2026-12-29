@@ -19,6 +19,7 @@ import com.gavel.mpgtracker.core.model.Vehicle;
 import com.gavel.mpgtracker.core.model.VehicleStats;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Dashboard tab displaying a dedicated summary card for every active vehicle ({@code REQ-2.4.1}).
@@ -71,9 +72,10 @@ public final class DashboardTabView {
         addEmptyState();
         return;
       }
+      Map<String, VehicleStats> statsByVehicle = app.fillUpService().statsByVehicle();
       for (int i = 0; i < vehicles.size(); i++) {
         Vehicle vehicle = vehicles.get(i);
-        VehicleStats stats = app.fillUpService().statsForVehicle(vehicle.id());
+        VehicleStats stats = statsByVehicle.getOrDefault(vehicle.id(), VehicleStats.empty());
         column.addView(buildVehicleCard(vehicle, stats, i == 0 ? 0 : GAP_DP));
       }
     } catch (IOException ex) {

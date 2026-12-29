@@ -31,7 +31,7 @@ public final class MPGTrackerApp extends Application {
   @Override
   public void onCreate() {
     super.onCreate();
-    Clock clock = Clock.systemUTC();
+    Clock clock = Clock.systemDefaultZone();
     this.repository = new LocalRepository(AndroidPaths.dataDir(this));
     this.vehicleService = new VehicleService(repository, clock);
     this.fillUpService = new FillUpService(repository, clock);
