@@ -5,6 +5,7 @@
 
 package com.gavel.mpgtracker.android.ui;
 
+import android.app.DatePickerDialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -30,6 +31,7 @@ import com.gavel.mpgtracker.core.model.Vehicle;
 import com.gavel.mpgtracker.core.model.VehicleStats;
 import com.google.android.material.button.MaterialButton;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -51,6 +53,40 @@ final class LogFormWidgets {
     et.setHintTextColor(ContextCompat.getColor(context, R.color.text_muted));
     et.setMinHeight(UiHelper.dp(context, MIN_TOUCH_DP));
     return et;
+  }
+
+  static EditText createDatePickerField(Context context, int hintRes, LocalDate initialDate) {
+    EditText et = createTextInput(context, hintRes, android.text.InputType.TYPE_NULL);
+    et.setFocusable(false);
+    et.setClickable(true);
+    et.setCursorVisible(false);
+    LocalDate start = initialDate == null ? LocalDate.now() : initialDate;
+    et.setText(start.toString());
+    et.setOnClickListener(v -> showDatePicker(context, et));
+    return et;
+  }
+
+  private static void showDatePicker(Context context, EditText target) {
+    LocalDate current = parseDateOrToday(textOf(target));
+    new DatePickerDialog(
+            context,
+            (view, year, month, dayOfMonth) ->
+                target.setText(LocalDate.of(year, month + 1, dayOfMonth).toString()),
+            current.getYear(),
+            current.getMonthValue() - 1,
+            current.getDayOfMonth())
+        .show();
+  }
+
+  private static LocalDate parseDateOrToday(String raw) {
+    if (raw == null || raw.isBlank()) {
+      return LocalDate.now();
+    }
+    try {
+      return LocalDate.parse(raw.trim());
+    } catch (RuntimeException ex) {
+      return LocalDate.now();
+    }
   }
 
   static RadioButton createModeRadio(Context context, int labelRes) {

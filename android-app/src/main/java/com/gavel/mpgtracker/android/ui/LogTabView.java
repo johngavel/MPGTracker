@@ -109,8 +109,7 @@ public final class LogTabView {
     this.moreDetailsBtn =
         LogFormWidgets.createOutlinedBtn(context, R.string.log_more_details_show, this::toggleMore);
     this.dateInput =
-        LogFormWidgets.createTextInput(
-            context, R.string.log_date_hint, InputType.TYPE_CLASS_DATETIME);
+        LogFormWidgets.createDatePickerField(context, R.string.log_date_hint, LocalDate.now());
     this.gradeSpinner = LogFormWidgets.createGradeSpinner(context);
     this.stationInput = textInput(R.string.log_station_hint);
     this.notesInput = textInput(R.string.log_notes_hint);
@@ -374,10 +373,11 @@ public final class LogTabView {
     updatingCost = true;
     for (EditText et :
         new EditText[] {
-          distanceInput, gallonsInput, ppgInput, totalInput, dateInput, stationInput, notesInput
+          distanceInput, gallonsInput, ppgInput, totalInput, stationInput, notesInput
         }) {
       et.setText("");
     }
+    dateInput.setText(LocalDate.now().toString());
     gradeSpinner.setSelection(0);
     lastEditedField = -1;
     secondLastEditedField = -1;

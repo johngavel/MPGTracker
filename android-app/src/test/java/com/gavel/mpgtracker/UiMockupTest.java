@@ -14,6 +14,8 @@ import android.graphics.Canvas;
 import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 import com.gavel.mpgtracker.android.MainActivity;
@@ -93,6 +95,7 @@ public class UiMockupTest {
       int backgroundColor = ContextCompat.getColor(activity, R.color.canvas_bg);
 
       captureTab(nav, R.id.nav_log, contentRoot, backgroundColor, "tab_log.png");
+      captureLogMoreDetails(activity, contentRoot, backgroundColor);
       captureTab(nav, R.id.nav_dashboard, contentRoot, backgroundColor, "tab_dashboard.png");
       captureTab(nav, R.id.nav_history, contentRoot, backgroundColor, "tab_history.png");
       captureTab(nav, R.id.nav_trends, contentRoot, backgroundColor, "tab_trends.png");
@@ -160,6 +163,31 @@ public class UiMockupTest {
         FuelGrade.REGULAR_87,
         "Costco",
         "");
+  }
+
+  private static void captureLogMoreDetails(
+      MainActivity activity, View contentRoot, int backgroundColor) throws IOException {
+    String moreLabel = activity.getString(R.string.log_more_details_show);
+    Button moreBtn = findButtonByText(contentRoot, moreLabel);
+    assertTrue("Expected More details button on Log tab", moreBtn != null);
+    moreBtn.performClick();
+    ShadowLooper.idleMainLooper();
+    assertValidPng(renderFixedPhonePng(contentRoot, backgroundColor, "tab_log_more_details.png"));
+  }
+
+  private static Button findButtonByText(View root, String label) {
+    if (root instanceof Button btn && label.contentEquals(btn.getText())) {
+      return btn;
+    }
+    if (root instanceof ViewGroup group) {
+      for (int i = 0; i < group.getChildCount(); i++) {
+        Button found = findButtonByText(group.getChildAt(i), label);
+        if (found != null) {
+          return found;
+        }
+      }
+    }
+    return null;
   }
 
   private static void captureTab(

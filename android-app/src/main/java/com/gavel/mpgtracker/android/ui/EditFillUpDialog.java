@@ -62,11 +62,7 @@ public final class EditFillUpDialog {
         isOdo ? existing.odometerMiles().toPlainString() : existing.tripMiles().toPlainString();
     int distHint = isOdo ? R.string.log_odometer_hint : R.string.log_trip_hint;
     return new FormFields(
-        field(
-            context,
-            R.string.log_date_hint,
-            existing.date().toString(),
-            InputType.TYPE_CLASS_DATETIME),
+        LogFormWidgets.createDatePickerField(context, R.string.log_date_hint, existing.date()),
         field(context, distHint, distVal, DECIMAL_INPUT),
         field(
             context, R.string.log_gallons_hint, existing.gallons().toPlainString(), DECIMAL_INPUT),
