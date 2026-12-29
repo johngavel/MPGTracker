@@ -41,7 +41,7 @@
   <string name="log_total_hint">Total $ (XXX.XX)</string>
   <string name="log_more_details_show">More details ▾</string>
   <string name="log_more_details_hide">Hide details ▴</string>
-  <string name="log_date_hint">Date (YYYY-MM-DD)</string>
+  <string name="log_date_hint">Date</string>
   <string name="log_grade_label">Fuel Grade</string>
   <string name="log_station_hint">Station (optional)</string>
   <string name="log_notes_hint">Notes (optional)</string>

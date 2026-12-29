@@ -32,7 +32,9 @@ import com.gavel.mpgtracker.core.model.VehicleStats;
 import com.google.android.material.button.MaterialButton;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 
 /** Widget factory, formatting, and cost-linking helpers shared by {@link LogTabView}. */
@@ -42,6 +44,8 @@ final class LogFormWidgets {
   private static final int BANNER_PAD_DP = 10;
   private static final int GAP_DP = 8;
   private static final int STROKE_DP = 1;
+  private static final DateTimeFormatter DISPLAY_DATE_FMT =
+      DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US);
 
   private LogFormWidgets() {}
 
@@ -61,9 +65,25 @@ final class LogFormWidgets {
     et.setClickable(true);
     et.setCursorVisible(false);
     LocalDate start = initialDate == null ? LocalDate.now() : initialDate;
-    et.setText(start.toString());
+    et.setText(formatDisplayDate(start));
     et.setOnClickListener(v -> showDatePicker(context, et));
     return et;
+  }
+
+  static String formatDisplayDate(LocalDate date) {
+    return date == null ? "" : DISPLAY_DATE_FMT.format(date);
+  }
+
+  static LocalDate parseDisplayDateOrNull(String raw) {
+    if (raw == null || raw.isBlank()) {
+      return null;
+    }
+    String trimmed = raw.trim();
+    try {
+      return LocalDate.parse(trimmed, DISPLAY_DATE_FMT);
+    } catch (RuntimeException ex) {
+      return LocalDate.parse(trimmed);
+    }
   }
 
   private static void showDatePicker(Context context, EditText target) {
@@ -71,7 +91,7 @@ final class LogFormWidgets {
     new DatePickerDialog(
             context,
             (view, year, month, dayOfMonth) ->
-                target.setText(LocalDate.of(year, month + 1, dayOfMonth).toString()),
+                target.setText(formatDisplayDate(LocalDate.of(year, month + 1, dayOfMonth))),
             current.getYear(),
             current.getMonthValue() - 1,
             current.getDayOfMonth())
@@ -79,11 +99,9 @@ final class LogFormWidgets {
   }
 
   private static LocalDate parseDateOrToday(String raw) {
-    if (raw == null || raw.isBlank()) {
-      return LocalDate.now();
-    }
     try {
-      return LocalDate.parse(raw.trim());
+      LocalDate parsed = parseDisplayDateOrNull(raw);
+      return parsed == null ? LocalDate.now() : parsed;
     } catch (RuntimeException ex) {
       return LocalDate.now();
     }
@@ -238,11 +256,10 @@ final class LogFormWidgets {
   }
 
   static LinearLayout buildMoreDetailsPanel(
-      Context context, EditText date, Spinner grade, EditText station, EditText notes) {
+      Context context, Spinner grade, EditText station, EditText notes) {
     LinearLayout panel = new LinearLayout(context);
     panel.setOrientation(LinearLayout.VERTICAL);
     panel.setVisibility(View.GONE);
-    panel.addView(date, marginTop(context, GAP_DP));
     panel.addView(
         UiHelper.createMuted(context, context.getString(R.string.log_grade_label)),
         marginTop(context, GAP_DP));

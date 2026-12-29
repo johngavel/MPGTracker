@@ -66,9 +66,9 @@
      - **Distance input mode** (segmented toggle, **Trip** primary/default on fresh install, remembering last-used mode):
        - **Trip Distance (`TRIP`, default):** direct trip miles driven since the last fill-up (`XXX.X`).
        - **Odometer (`ODOMETER`, secondary):** current odometer reading in miles (`XXXXXX.X`, displaying the previous odometer reading as a helper hint); distance driven is automatically derived from the immediately preceding odometer reading for that vehicle.
+     - **Date (`YYYY-MM-DD`):** directly under Trip/Odometer, pre-populated with today's date (via injectable `Clock`) and opening a calendar date picker on tap.
      - **Fuel volume & cost (3-way auto-derivation):** **Gallons** (`XX.XXX`), **Price per gallon (`$/gal`, `XX.XX9`)**, and **Total cost (`$`, `XXX.XX`)**. Entering any **two** of the three automatically derives the third (`totalCost = gallons × pricePerGallon`, `pricePerGallon = totalCost / gallons`, or `gallons = totalCost / pricePerGallon`, rounded `HALF_UP` to exact scales). All three fields remain editable.
   3. **Collapsible "More details" section (collapsed by default):**
-     - **Date** (`LocalDate`, defaults to today via injectable `Clock`, user-editable)
      - **Fuel grade:** `Unspecified`, `Regular (87)`, `Mid-Grade (89)`, `Premium (91/93)`, `Diesel`, or `E85`
      - **Station name** (optional short text)
      - **Notes** (optional free text)

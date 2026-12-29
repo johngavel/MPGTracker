@@ -114,8 +114,7 @@ public final class LogTabView {
     this.stationInput = textInput(R.string.log_station_hint);
     this.notesInput = textInput(R.string.log_notes_hint);
     this.moreDetailsPanel =
-        LogFormWidgets.buildMoreDetailsPanel(
-            context, dateInput, gradeSpinner, stationInput, notesInput);
+        LogFormWidgets.buildMoreDetailsPanel(context, gradeSpinner, stationInput, notesInput);
     this.previewBanner =
         UiHelper.createMuted(context, context.getString(R.string.log_preview_placeholder));
     this.statusBanner =
@@ -220,6 +219,7 @@ public final class LogTabView {
     modeGroup.addView(odoRadio);
     card.addView(modeGroup);
     card.addView(distanceInput, LogFormWidgets.marginTop(context, GAP_DP));
+    card.addView(dateInput, LogFormWidgets.marginTop(context, GAP_DP));
     card.addView(gallonsInput, LogFormWidgets.marginTop(context, GAP_DP));
     card.addView(
         LogFormWidgets.buildCostRow(context, ppgInput, totalInput),
@@ -315,7 +315,7 @@ public final class LogTabView {
     DistanceMode mode = selectedMode();
     BigDecimal dist = UiHelper.parseDecimalOrNull(LogFormWidgets.textOf(distanceInput));
     String dateText = includeOptional ? LogFormWidgets.textOf(dateInput) : "";
-    LocalDate date = dateText.isEmpty() ? null : LocalDate.parse(dateText);
+    LocalDate date = dateText.isEmpty() ? null : LogFormWidgets.parseDisplayDateOrNull(dateText);
     FuelGrade grade =
         includeOptional
             ? FuelGrade.values()[Math.max(0, gradeSpinner.getSelectedItemPosition())]
@@ -377,7 +377,7 @@ public final class LogTabView {
         }) {
       et.setText("");
     }
-    dateInput.setText(LocalDate.now().toString());
+    dateInput.setText(LogFormWidgets.formatDisplayDate(LocalDate.now()));
     gradeSpinner.setSelection(0);
     lastEditedField = -1;
     secondLastEditedField = -1;

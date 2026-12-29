@@ -134,7 +134,7 @@ public final class FillUpListAdapter extends BaseAdapter {
     TextView subtitle = view.findViewById(R.id.text_item_subtitle);
     TextView tag = view.findViewById(R.id.text_item_tag);
 
-    String titleText = f.date().toString();
+    String titleText = LogFormWidgets.formatDisplayDate(f.date());
     if (!f.station().isEmpty()) {
       titleText = titleText + " · " + f.station();
     }

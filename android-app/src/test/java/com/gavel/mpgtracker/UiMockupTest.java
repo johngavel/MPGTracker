@@ -74,7 +74,7 @@ public class UiMockupTest {
     assertValidPng(renderWrappedWidthPng(headerXml, backgroundColor, "item_section_header.png"));
 
     View rowXml = inflater.inflate(R.layout.item_list_row, null, false);
-    ((TextView) rowXml.findViewById(R.id.text_item_title)).setText("2026-12-27 · Costco");
+    ((TextView) rowXml.findViewById(R.id.text_item_title)).setText("Dec 27, 2026 · Costco");
     ((TextView) rowXml.findViewById(R.id.text_item_subtitle))
         .setText("342.0 mi · 10.250 gal · $3.459/g · $35.45");
     ((TextView) rowXml.findViewById(R.id.text_item_tag)).setText("33.4 MPG");

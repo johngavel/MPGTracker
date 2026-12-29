@@ -97,7 +97,7 @@ public final class EditFillUpDialog {
   private static void saveEdits(
       Context context, MPGTrackerApp app, FillUp existing, FormFields f, Runnable onUpdated) {
     try {
-      LocalDate date = LocalDate.parse(textOf(f.date));
+      LocalDate date = LogFormWidgets.parseDisplayDateOrNull(textOf(f.date));
       BigDecimal dist = UiHelper.parseDecimalOrNull(textOf(f.dist));
       BigDecimal gal = UiHelper.parseDecimalOrNull(textOf(f.gal));
       BigDecimal ppg = MpgCalculator.normalizeManualPricePerGallon(textOf(f.ppg));
@@ -127,7 +127,9 @@ public final class EditFillUpDialog {
     new MaterialAlertDialogBuilder(context)
         .setTitle(R.string.history_delete_confirm_title)
         .setMessage(
-            context.getString(R.string.history_delete_confirm_msg, existing.date().toString()))
+            context.getString(
+                R.string.history_delete_confirm_msg,
+                LogFormWidgets.formatDisplayDate(existing.date())))
         .setPositiveButton(
             R.string.action_delete,
             (d, w) -> {
