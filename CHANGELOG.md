@@ -13,6 +13,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.1.0-rc.3] — 2026-12-29
+
+### Fixed & Improved (`BUG-021` – `BUG-032`)
+- **Core, Analytics & CSV:** Switched Trends `averageValue` to weighted totals across the selected window so **All Time** matches Dashboard **Overall Average** (`BUG-027`); added `MpgCalculator.odometerPrecedingDate` / `FillUpService.odometerPrecedingDate` for accurate backdated `ODOMETER` live previews (`BUG-026`); auto-selected the first non-archived vehicle when importing CSV into an empty store while keeping matched archived vehicles archived (`BUG-028`); cleaned up unused `AppConstants.MAX_TITLE_LENGTH` and service `Clock` Javadocs (`BUG-022`).
+- **Log, Dialogs & State:** Saved/restored `exportAllMode` and `exportVehicleId` across activity recreation and sanitized CSV export filename slugs (`BUG-023`, `BUG-028`); seeded `EditFillUpDialog` fuel sync so single-field edits update cleanly, kept `EditFillUpDialog` and `VehicleEditorDialog` open on validation errors, and standardized dialog inputs (`BUG-024`); injected `MPGTrackerApp.clock()` / `today()` for UI default dates (`BUG-029`).
+- **Dashboard, Trends & Settings Polish:** Added `"Last Fill-Up"` caption, 1-decimal displayed MPG delta, `/mi` unit on `Avg Cost / Mile`, and baseline-only card state (`BUG-025`, `BUG-031`); added DayNight `chart_series_0` (`#60A5FA` in Dark mode) and flush-aligned Trends metric/window button rows (`BUG-030`); improved Settings vehicle list hierarchy, flush-left action buttons, destructive `Delete` tint, and row dividers (`BUG-032`).
+- **Documentation & Versioning:** Synced `REQUIREMENTS.md`, `DESIGN.md`, `TEST_PLAN.md`, `IMPLEMENTATION_PLAN.md`, `README.md`, and `BUGS.md` (`BUG-021`, `BUG-022`), and bumped `versionCode` to `3`.
+
+---
+
 ## [0.1.0-rc.2] — 2026-12-29
 
 ### Fixed & Improved (`BUG-001` – `BUG-020`)

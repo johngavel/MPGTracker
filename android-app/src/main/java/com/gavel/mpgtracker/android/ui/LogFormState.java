@@ -8,8 +8,11 @@ package com.gavel.mpgtracker.android.ui;
 import android.content.Context;
 import android.os.Bundle;
 import android.text.InputType;
+import android.view.View;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.Spinner;
 import com.gavel.mpgtracker.R;
 import com.gavel.mpgtracker.core.model.AppConstants;
@@ -50,11 +53,10 @@ final class LogFormState {
       EditText notes,
       Spinner grade) {}
 
-  static Inputs createInputs(Context context) {
+  static Inputs createInputs(Context context, LocalDate today) {
     EditText distance =
         LogFormWidgets.createTextInput(context, R.string.log_trip_hint, DECIMAL_INPUT);
-    EditText date =
-        LogFormWidgets.createDatePickerField(context, R.string.log_date_hint, LocalDate.now());
+    EditText date = LogFormWidgets.createDatePickerField(context, R.string.log_date_hint, today);
     EditText gallons =
         LogFormWidgets.createTextInput(context, R.string.log_gallons_hint, DECIMAL_INPUT);
     EditText ppg = LogFormWidgets.createTextInput(context, R.string.log_ppg_hint, DECIMAL_INPUT);
@@ -140,11 +142,43 @@ final class LogFormState {
         || !LogFormWidgets.textOf(f.total).isEmpty();
   }
 
-  static void reset(Inputs f) {
+  static void reset(Inputs f, LocalDate today) {
     for (EditText et : new EditText[] {f.distance, f.gallons, f.ppg, f.total, f.station, f.notes}) {
       et.setText("");
     }
-    f.date.setText(LogFormWidgets.formatDisplayDate(LocalDate.now()));
+    f.date.setText(LogFormWidgets.formatDisplayDate(today));
     f.grade.setSelection(0);
+  }
+
+  static void updateDistanceHint(
+      Context context, Inputs f, boolean isOdo, BigDecimal previousOdometer) {
+    UiHelper.applyDistanceFilter(f.distance, isOdo);
+    if (!isOdo) {
+      f.distance.setHint(R.string.log_trip_hint);
+    } else if (previousOdometer != null) {
+      f.distance.setHint(
+          context.getString(
+              R.string.log_odometer_prev_hint, UiHelper.formatMiles(previousOdometer)));
+    } else {
+      f.distance.setHint(R.string.log_odometer_hint);
+    }
+  }
+
+  static void populateFormCard(
+      LinearLayout card, RadioGroup modeGroup, Inputs f, View[] extraViews, int gapDp) {
+    Context context = card.getContext();
+    modeGroup.setOrientation(LinearLayout.HORIZONTAL);
+    modeGroup.addView(f.tripRadio);
+    modeGroup.addView(f.odoRadio);
+    card.addView(modeGroup);
+    card.addView(f.distance, LogFormWidgets.marginTop(context, gapDp));
+    card.addView(f.date, LogFormWidgets.marginTop(context, gapDp));
+    card.addView(f.gallons, LogFormWidgets.marginTop(context, gapDp));
+    card.addView(
+        LogFormWidgets.buildCostRow(context, f.ppg, f.total),
+        LogFormWidgets.marginTop(context, gapDp));
+    for (View extra : extraViews) {
+      card.addView(extra, LogFormWidgets.marginTop(context, gapDp));
+    }
   }
 }

@@ -6,6 +6,7 @@
 package com.gavel.mpgtracker.core.model;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -173,8 +174,25 @@ public final class MpgCalculator {
    * @return latest running odometer miles, or null if no odometer baseline exists yet
    */
   public static BigDecimal latestOdometer(List<FillUp> vehicleFillUps) {
+    return odometerPrecedingDate(vehicleFillUps, null);
+  }
+
+  /**
+   * Computes the running odometer reading up to and including {@code targetDate}, advancing by
+   * {@code tripMiles} on subsequent {@link DistanceMode#TRIP} entries whenever a prior baseline
+   * exists.
+   *
+   * @param vehicleFillUps fill-ups belonging to one vehicle
+   * @param targetDate inclusive cutoff date (nullable for all entries)
+   * @return running odometer miles preceding or on {@code targetDate}, or null if none exists
+   */
+  public static BigDecimal odometerPrecedingDate(
+      List<FillUp> vehicleFillUps, LocalDate targetDate) {
     BigDecimal running = null;
     for (FillUp entry : sortChronological(vehicleFillUps)) {
+      if (targetDate != null && entry.date().isAfter(targetDate)) {
+        break;
+      }
       if (entry.distanceMode() == DistanceMode.ODOMETER && entry.odometerMiles() != null) {
         running = entry.odometerMiles();
       } else if (running != null && entry.tripMiles() != null) {

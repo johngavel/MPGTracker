@@ -7,6 +7,7 @@ package com.gavel.mpgtracker.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.gavel.mpgtracker.core.model.CsvImportResult;
@@ -50,6 +51,7 @@ class CsvTransferServiceTest {
     assertEquals(2, firstImport.importedCount());
     assertEquals(0, firstImport.skippedDuplicates());
     assertEquals(1, firstImport.createdVehicles());
+    assertNotNull(dstRepo.loadSettings().activeVehicleId());
 
     CsvImportResult secondImport = dstCsv.importCsv(exported, null);
     assertTrue(secondImport.errors().isEmpty());
@@ -92,6 +94,25 @@ class CsvTransferServiceTest {
     assertFalse(result.errors().isEmpty());
     assertTrue(result.errors().get(0).startsWith("Row 2:"));
     assertEquals(0, result.importedCount());
+  }
+
+  @Test
+  @DisplayName("CSV import into archived vehicle preserves archived status")
+  void csvTransfer_preservesArchivedVehicle(@TempDir Path tempDir) throws IOException {
+    LocalRepository repo = new LocalRepository(tempDir);
+    VehicleService vehicles = new VehicleService(repo, FIXED_CLOCK);
+    CsvTransferService csv = new CsvTransferService(repo, FIXED_CLOCK);
+    Vehicle old = vehicles.addVehicle(VehicleDraft.ofNickname("Old Van"));
+    vehicles.setArchived(old.id(), true);
+
+    String importData =
+        "vehicle_nickname,date,distance_mode,odometer_miles,trip_miles,"
+            + "gallons,price_per_gallon,total_cost\n"
+            + "Old Van,2026-12-20,TRIP,,200.0,10.000,3.459,34.59\n";
+    CsvImportResult res = csv.importCsv(importData, null);
+    assertTrue(res.errors().isEmpty());
+    assertEquals(1, res.importedCount());
+    assertTrue(vehicles.findById(old.id()).orElseThrow().archived());
   }
 
   private static String seedAndExportSampleCsv(Path srcDir) throws IOException {

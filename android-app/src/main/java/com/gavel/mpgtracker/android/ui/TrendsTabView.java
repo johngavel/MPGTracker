@@ -45,7 +45,8 @@ public final class TrendsTabView {
   private static final int STROKE_DP = 1;
   private static final int MIN_TOUCH_DP = 48;
   private static final int LEGEND_SP = 12;
-  private static final int[] EXTRA_COLOR_RES = {
+  private static final int[] SERIES_COLOR_RES = {
+    R.color.chart_series_0,
     R.color.chart_series_1,
     R.color.chart_series_2,
     R.color.chart_series_3,
@@ -249,27 +250,31 @@ public final class TrendsTabView {
 
   private void renderMetricButtons() {
     metricRow.removeAllViews();
-    for (TrendMetric metric : TrendMetric.values()) {
+    TrendMetric[] metrics = TrendMetric.values();
+    for (int i = 0; i < metrics.length; i++) {
+      TrendMetric metric = metrics[i];
       MaterialButton btn = createPillButton(metric.displayLabel(), metric == selectedMetric);
       btn.setOnClickListener(
           v -> {
             selectedMetric = metric;
             render();
           });
-      metricRow.addView(btn, equalWeightLp());
+      metricRow.addView(btn, equalWeightLp(i == metrics.length - 1));
     }
   }
 
   private void renderWindowButtons() {
     windowRow.removeAllViews();
-    for (TrendWindow window : TrendWindow.values()) {
+    TrendWindow[] windows = TrendWindow.values();
+    for (int i = 0; i < windows.length; i++) {
+      TrendWindow window = windows[i];
       MaterialButton btn = createPillButton(window.displayLabel(), window == selectedWindow);
       btn.setOnClickListener(
           v -> {
             selectedWindow = window;
             render();
           });
-      windowRow.addView(btn, equalWeightLp());
+      windowRow.addView(btn, equalWeightLp(i == windows.length - 1));
     }
   }
 
@@ -281,10 +286,7 @@ public final class TrendsTabView {
   }
 
   private int colorForIndex(int index) {
-    if (index == 0) {
-      return ContextCompat.getColor(context, R.color.accent);
-    }
-    int colorRes = EXTRA_COLOR_RES[(index - 1) % EXTRA_COLOR_RES.length];
+    int colorRes = SERIES_COLOR_RES[index % SERIES_COLOR_RES.length];
     return ContextCompat.getColor(context, colorRes);
   }
 
@@ -325,10 +327,12 @@ public final class TrendsTabView {
     return lp;
   }
 
-  private LinearLayout.LayoutParams equalWeightLp() {
+  private LinearLayout.LayoutParams equalWeightLp(boolean isLast) {
     LinearLayout.LayoutParams lp =
         new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-    lp.rightMargin = UiHelper.dp(context, CHIP_PAD_DP);
+    if (!isLast) {
+      lp.rightMargin = UiHelper.dp(context, CHIP_PAD_DP);
+    }
     return lp;
   }
 

@@ -12,6 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.Toast;
+import androidx.appcompat.app.AlertDialog;
 import com.gavel.mpgtracker.R;
 import com.gavel.mpgtracker.android.app.MPGTrackerApp;
 import com.gavel.mpgtracker.core.model.AppConstants;
@@ -51,15 +52,24 @@ public final class EditFillUpDialog {
     FormFields fields = createFields(context, existing);
     wireThreeWaySync(fields);
     ScrollView scroll = buildFormView(context, fields);
-    new MaterialAlertDialogBuilder(context)
-        .setTitle(R.string.history_edit_title)
-        .setView(scroll)
-        .setPositiveButton(
-            R.string.action_save, (d, w) -> saveEdits(context, app, existing, fields, onUpdated))
-        .setNeutralButton(
-            R.string.history_delete_cta, (d, w) -> confirmDelete(context, app, existing, onUpdated))
-        .setNegativeButton(R.string.action_cancel, null)
-        .show();
+    AlertDialog dialog =
+        new MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.history_edit_title)
+            .setView(scroll)
+            .setPositiveButton(R.string.action_save, null)
+            .setNeutralButton(
+                R.string.history_delete_cta,
+                (d, w) -> confirmDelete(context, app, existing, onUpdated))
+            .setNegativeButton(R.string.action_cancel, null)
+            .show();
+    dialog
+        .getButton(AlertDialog.BUTTON_POSITIVE)
+        .setOnClickListener(
+            v -> {
+              if (saveEdits(context, app, existing, fields, onUpdated)) {
+                dialog.dismiss();
+              }
+            });
   }
 
   private static FormFields createFields(Context context, FillUp existing) {
@@ -105,7 +115,7 @@ public final class EditFillUpDialog {
   }
 
   private static void wireThreeWaySync(FormFields f) {
-    int[] edited = {-1, -1};
+    int[] edited = {FIELD_GALLONS, FIELD_PPG};
     boolean[] busy = {false};
     Runnable[] sync = new Runnable[1];
     sync[0] =
@@ -160,7 +170,7 @@ public final class EditFillUpDialog {
     return scroll;
   }
 
-  private static void saveEdits(
+  private static boolean saveEdits(
       Context context, MPGTrackerApp app, FillUp existing, FormFields f, Runnable onUpdated) {
     try {
       LocalDate date = LogFormWidgets.parseDisplayDateOrNull(textOf(f.date));
@@ -184,8 +194,10 @@ public final class EditFillUpDialog {
               textOf(f.notes));
       app.fillUpService().updateFillUp(existing.id(), draft);
       onUpdated.run();
+      return true;
     } catch (RuntimeException | IOException ex) {
       Toast.makeText(context, ex.getMessage(), Toast.LENGTH_LONG).show();
+      return false;
     }
   }
 
@@ -212,10 +224,8 @@ public final class EditFillUpDialog {
   }
 
   private static EditText field(Context context, int hintRes, String value, int inputType) {
-    EditText et = new EditText(context);
-    et.setHint(hintRes);
+    EditText et = LogFormWidgets.createTextInput(context, hintRes, inputType);
     et.setText(value);
-    et.setInputType(inputType);
     return et;
   }
 

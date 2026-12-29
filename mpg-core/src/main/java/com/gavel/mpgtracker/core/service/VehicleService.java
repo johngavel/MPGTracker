@@ -28,7 +28,7 @@ public final class VehicleService {
    * Creates a vehicle service backed by {@code repository} and {@code clock}.
    *
    * @param repository local JSON repository
-   * @param clock injectable UTC clock for deterministic timestamps
+   * @param clock injectable clock for deterministic timestamps
    */
   public VehicleService(LocalRepository repository, Clock clock) {
     this.repository = Objects.requireNonNull(repository, "repository");

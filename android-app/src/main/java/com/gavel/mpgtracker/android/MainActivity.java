@@ -36,13 +36,15 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
- * Single-activity host coordinating 5 bottom-navigation tabs (cold-launching on Log), the active
- * vehicle switcher, SAF CSV export/import, wake lock, and toolbar actions.
+ * Single-activity host coordinating 5 bottom-navigation tabs (cold-launching on Log), state
+ * restoration, SAF CSV export/import, wake lock, and toolbar actions.
  */
 public class MainActivity extends AppCompatActivity {
 
   private static final int IO_BUFFER_SIZE = 4096;
   private static final String STATE_TAB_INDEX = "tab_index";
+  private static final String STATE_EXPORT_ALL = "export_all_mode";
+  private static final String STATE_EXPORT_VEHICLE_ID = "export_vehicle_id";
   private static final int TAB_LOG = 0;
   private static final int TAB_DASHBOARD = 1;
   private static final int TAB_HISTORY = 2;
@@ -85,6 +87,8 @@ public class MainActivity extends AppCompatActivity {
     initTabs();
     applyKeepScreenOn();
     if (savedInstanceState != null) {
+      exportAllMode = savedInstanceState.getBoolean(STATE_EXPORT_ALL, false);
+      exportVehicleId = savedInstanceState.getString(STATE_EXPORT_VEHICLE_ID, null);
       logTab.restoreState(savedInstanceState);
       trendsTab.restoreState(savedInstanceState);
     }
@@ -104,6 +108,8 @@ public class MainActivity extends AppCompatActivity {
   protected void onSaveInstanceState(Bundle outState) {
     super.onSaveInstanceState(outState);
     outState.putInt(STATE_TAB_INDEX, currentTabIndex);
+    outState.putBoolean(STATE_EXPORT_ALL, exportAllMode);
+    outState.putString(STATE_EXPORT_VEHICLE_ID, exportVehicleId);
     if (logTab != null) {
       logTab.saveState(outState);
     }
@@ -238,7 +244,14 @@ public class MainActivity extends AppCompatActivity {
     this.exportAllMode = false;
     this.exportVehicleId = vehicle.id();
     String slug =
-        vehicle.nickname().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "-");
+        vehicle
+            .nickname()
+            .toLowerCase(java.util.Locale.ROOT)
+            .replaceAll("[^a-z0-9]+", "-")
+            .replaceAll("^-+|-+$", "");
+    if (slug.isEmpty()) {
+      slug = "vehicle";
+    }
     exportCsvLauncher.launch("mpgtracker-" + slug + ".csv");
   }
 

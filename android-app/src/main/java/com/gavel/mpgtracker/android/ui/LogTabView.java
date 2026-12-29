@@ -27,6 +27,7 @@ import com.gavel.mpgtracker.core.model.VehicleDraft;
 import com.google.android.material.button.MaterialButton;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Optional;
 
 /**
@@ -88,7 +89,7 @@ public final class LogTabView {
     this.vehicleButtonsBar = LogFormWidgets.createVehicleBar(context, vehicleButtonsRow);
     this.summaryStrip = LogFormWidgets.createBanner(context, R.drawable.bg_pill, R.color.chip_fg);
     this.modeGroup = new RadioGroup(context);
-    this.inputs = LogFormState.createInputs(context);
+    this.inputs = LogFormState.createInputs(context, app.today());
     this.moreDetailsBtn =
         LogFormWidgets.createOutlinedBtn(context, R.string.log_more_details_show, this::toggleMore);
     this.moreDetailsPanel =
@@ -172,7 +173,10 @@ public final class LogTabView {
           app.vehicleService().listActive(),
           activeVehicle.id(),
           this::selectVehicle);
-      previousOdometer = app.fillUpService().latestOdometerForVehicle(activeVehicle.id());
+      LocalDate selectedDate =
+          LogFormWidgets.parseDisplayDateOrNull(LogFormWidgets.textOf(inputs.date()));
+      previousOdometer =
+          app.fillUpService().odometerPrecedingDate(activeVehicle.id(), selectedDate);
       summaryStrip.setText(
           LogFormWidgets.formatSummary(
               context, activeVehicle, app.fillUpService().statsForVehicle(activeVehicle.id())));
@@ -215,25 +219,15 @@ public final class LogTabView {
     formContainer.addView(vehicleButtonsBar);
     formContainer.addView(summaryStrip, LogFormWidgets.marginTop(context, GAP_DP));
     LinearLayout card = UiHelper.createCard(context, GAP_DP);
-    modeGroup.setOrientation(LinearLayout.HORIZONTAL);
-    modeGroup.addView(inputs.tripRadio());
-    modeGroup.addView(inputs.odoRadio());
-    card.addView(modeGroup);
-    card.addView(inputs.distance(), LogFormWidgets.marginTop(context, GAP_DP));
-    card.addView(inputs.date(), LogFormWidgets.marginTop(context, GAP_DP));
-    card.addView(inputs.gallons(), LogFormWidgets.marginTop(context, GAP_DP));
-    card.addView(
-        LogFormWidgets.buildCostRow(context, inputs.ppg(), inputs.total()),
-        LogFormWidgets.marginTop(context, GAP_DP));
-    card.addView(moreDetailsBtn, LogFormWidgets.marginTop(context, GAP_DP));
-    card.addView(moreDetailsPanel);
-    card.addView(previewBanner, LogFormWidgets.marginTop(context, GAP_DP));
-
     MaterialButton saveBtn = new MaterialButton(context);
     saveBtn.setText(R.string.log_save_cta);
     saveBtn.setOnClickListener(v -> handleSaveFillUp());
-    card.addView(saveBtn, LogFormWidgets.marginTop(context, GAP_DP));
-    card.addView(statusBanner, LogFormWidgets.marginTop(context, GAP_DP));
+    LogFormState.populateFormCard(
+        card,
+        modeGroup,
+        inputs,
+        new View[] {moreDetailsBtn, moreDetailsPanel, previewBanner, saveBtn, statusBanner},
+        GAP_DP);
     formContainer.addView(card);
   }
 
@@ -243,6 +237,9 @@ public final class LogTabView {
           updateDistanceHint();
           updateLivePreview();
         });
+    inputs
+        .date()
+        .addTextChangedListener(LogFormWidgets.afterChange(this::refreshOdometerForSelectedDate));
     inputs
         .distance()
         .addTextChangedListener(
@@ -271,6 +268,22 @@ public final class LogTabView {
     inputs
         .total()
         .addTextChangedListener(LogFormWidgets.afterChange(() -> onFuelFieldEdited(FIELD_TOTAL)));
+  }
+
+  private void refreshOdometerForSelectedDate() {
+    if (updatingCost || activeVehicle == null) {
+      return;
+    }
+    try {
+      LocalDate selectedDate =
+          LogFormWidgets.parseDisplayDateOrNull(LogFormWidgets.textOf(inputs.date()));
+      previousOdometer =
+          app.fillUpService().odometerPrecedingDate(activeVehicle.id(), selectedDate);
+      updateDistanceHint();
+      updateLivePreview();
+    } catch (RuntimeException | IOException ex) {
+      app.logManager().log("ERROR", "Date preview refresh failed: " + ex.getMessage());
+    }
   }
 
   private void normalizePpg() {
@@ -361,24 +374,13 @@ public final class LogTabView {
   }
 
   private void updateDistanceHint() {
-    boolean isOdo = inputs.odoRadio().isChecked();
-    UiHelper.applyDistanceFilter(inputs.distance(), isOdo);
-    if (!isOdo) {
-      inputs.distance().setHint(R.string.log_trip_hint);
-    } else if (previousOdometer != null) {
-      inputs
-          .distance()
-          .setHint(
-              context.getString(
-                  R.string.log_odometer_prev_hint, UiHelper.formatMiles(previousOdometer)));
-    } else {
-      inputs.distance().setHint(R.string.log_odometer_hint);
-    }
+    LogFormState.updateDistanceHint(
+        context, inputs, inputs.odoRadio().isChecked(), previousOdometer);
   }
 
   private void resetForm() {
     updatingCost = true;
-    LogFormState.reset(inputs);
+    LogFormState.reset(inputs, app.today());
     lastEditedField = -1;
     secondLastEditedField = -1;
     updatingCost = false;

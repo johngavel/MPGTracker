@@ -132,7 +132,7 @@
   - **MPG Trend** (fill-up MPG over time with a dashed overall-average reference line)
   - **Cost Trend** (toggleable between `$/gal` and `$/mi` over time)
 - Support selectable data windows: **Last 10**, **Last 25**, **This Year**, and **All Time**.
-- Display clear axis labels, min/avg/max summary callouts, and an informative empty state when fewer than 2 plottable data points exist.
+- Display clear axis labels, weighted min/avg/max summary callouts across the selected window (matching Dashboard on **All Time**), and an informative empty state when fewer than 2 plottable data points exist.
 
 ### 2.5 Data Portability (CSV Export & Import)
 
@@ -145,7 +145,7 @@
 #### `REQ-2.5.2` Offline CSV Import (SAF)
 - Allow importing fill-ups from a UTF-8 CSV file via Android Storage Access Framework (`ACTION_OPEN_DOCUMENT`).
 - Parse and validate all rows in `:mpg-core` before mutating persisted state:
-  - Match `vehicle_nickname` (case-insensitive trimmed match; also accepting legacy `vehicle_name` header alias) to an existing vehicle or automatically create a new vehicle when absent; if the column is blank/omitted, import into the currently active vehicle.
+  - Match `vehicle_nickname` (case-insensitive trimmed match; also accepting legacy `vehicle_name` header alias) to an existing vehicle (preserving its archived status if already archived) or automatically create a new vehicle when absent; if the column is blank/omitted, import into the currently active vehicle.
   - Deduplicate exact matching entries (same vehicle, date, distance mode, odometer/trip miles, gallons, and total cost) so re-importing an exported file is idempotent.
   - Present a clear post-import summary dialog showing imported count, skipped duplicate count, auto-created vehicles, and any row-level validation errors.
 

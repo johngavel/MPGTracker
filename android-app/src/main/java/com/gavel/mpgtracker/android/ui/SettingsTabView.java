@@ -6,6 +6,7 @@
 package com.gavel.mpgtracker.android.ui;
 
 import android.content.Context;
+import android.graphics.Typeface;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -32,6 +33,11 @@ public final class SettingsTabView {
   private static final int OUTER_PAD_DP = 14;
   private static final int GAP_DP = 10;
   private static final int SMALL_GAP_DP = 4;
+  private static final int ACTION_END_PAD_DP = 16;
+  private static final int DIVIDER_HEIGHT_DP = 1;
+  private static final int DIVIDER_TOP_DP = 6;
+  private static final int VEHICLE_NAME_SP = 15;
+  private static final int MIN_TOUCH_DP = 48;
 
   /** Callbacks from Settings into {@link com.gavel.mpgtracker.android.MainActivity}. */
   public interface HostActions {
@@ -150,12 +156,26 @@ public final class SettingsTabView {
     vehiclesListContainer.removeAllViews();
     try {
       List<Vehicle> all = app.vehicleService().listAll();
-      for (Vehicle vehicle : all) {
-        vehiclesListContainer.addView(buildVehicleRow(vehicle));
+      for (int i = 0; i < all.size(); i++) {
+        if (i > 0) {
+          vehiclesListContainer.addView(buildDivider());
+        }
+        vehiclesListContainer.addView(buildVehicleRow(all.get(i)));
       }
     } catch (IOException ex) {
       app.logManager().log("ERROR", "Failed loading vehicles in Settings: " + ex.getMessage());
     }
+  }
+
+  private View buildDivider() {
+    View divider = new View(context);
+    divider.setBackgroundColor(ContextCompat.getColor(context, R.color.card_border));
+    LinearLayout.LayoutParams lp =
+        new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, UiHelper.dp(context, DIVIDER_HEIGHT_DP));
+    lp.topMargin = UiHelper.dp(context, DIVIDER_TOP_DP);
+    divider.setLayoutParams(lp);
+    return divider;
   }
 
   private LinearLayout buildVehicleRow(Vehicle vehicle) {
@@ -169,6 +189,8 @@ public final class SettingsTabView {
             : vehicle.nickname();
     TextView nameTv = new TextView(context);
     nameTv.setText(title);
+    nameTv.setTextSize(VEHICLE_NAME_SP);
+    nameTv.setTypeface(nameTv.getTypeface(), Typeface.BOLD);
     nameTv.setTextColor(ContextCompat.getColor(context, R.color.text_primary));
     row.addView(nameTv);
 
@@ -179,12 +201,14 @@ public final class SettingsTabView {
 
     LinearLayout actions = new LinearLayout(context);
     actions.setOrientation(LinearLayout.HORIZONTAL);
-    actions.addView(textBtn(R.string.action_edit, () -> editVehicle(vehicle)));
+    actions.addView(textBtn(R.string.action_edit, R.color.accent, () -> editVehicle(vehicle)));
     actions.addView(
         textBtn(
             vehicle.archived() ? R.string.vehicle_unarchive : R.string.vehicle_archive,
+            R.color.accent,
             () -> toggleArchive(vehicle)));
-    actions.addView(textBtn(R.string.action_delete, () -> confirmDeleteVehicle(vehicle)));
+    actions.addView(
+        textBtn(R.string.action_delete, R.color.danger_fg, () -> confirmDeleteVehicle(vehicle)));
     row.addView(actions);
     return row;
   }
@@ -304,9 +328,16 @@ public final class SettingsTabView {
     return btn;
   }
 
-  private MaterialButton textBtn(int textRes, Runnable action) {
+  private MaterialButton textBtn(int textRes, int colorRes, Runnable action) {
     MaterialButton btn = new MaterialButton(context, null, android.R.attr.borderlessButtonStyle);
     btn.setText(textRes);
+    btn.setTextColor(ContextCompat.getColor(context, colorRes));
+    btn.setInsetTop(0);
+    btn.setInsetBottom(0);
+    btn.setMinWidth(0);
+    btn.setMinimumWidth(0);
+    btn.setMinHeight(UiHelper.dp(context, MIN_TOUCH_DP));
+    btn.setPadding(0, 0, UiHelper.dp(context, ACTION_END_PAD_DP), 0);
     btn.setOnClickListener(v -> action.run());
     return btn;
   }

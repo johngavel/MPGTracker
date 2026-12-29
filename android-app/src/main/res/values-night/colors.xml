@@ -11,6 +11,8 @@
   <color name="accent_pill_bg">#233A50</color>
   <color name="accent_pill_fg">#93C5FD</color>
   <color name="success_fg">#BBF7D0</color>
+  <color name="danger_fg">#F87171</color>
+  <color name="chart_series_0">#60A5FA</color>
   <color name="chart_series_1">#2DD4BF</color>
   <color name="chart_series_2">#FBBF24</color>
   <color name="chart_series_3">#C084FC</color>

@@ -55,10 +55,13 @@
 
   <string name="dashboard_empty_title">No Fuel Data Yet</string>
   <string name="dashboard_empty_subtitle">Log your first fill-up on the Log tab to see MPG and spending stats.</string>
+  <string name="dashboard_last_fillup_label">Last Fill-Up</string>
+  <string name="dashboard_baseline_status">Baseline odometer recorded — log another fill-up to calculate MPG.</string>
   <string name="dashboard_overall_mpg_label">Overall Average</string>
   <string name="dashboard_recent_mpg_label">Recent (Last 5)</string>
   <string name="dashboard_best_worst_label">Best / Worst MPG</string>
   <string name="dashboard_cost_mile_label">Avg Cost / Mile</string>
+  <string name="dashboard_cost_mile_value">%1$s/mi</string>
   <string name="dashboard_avg_ppg_label">Avg Price / Gal</string>
   <plurals name="dashboard_totals_body">
     <item quantity="one">%1$d fill-up · %2$s mi · %3$s gal · %4$s total</item>

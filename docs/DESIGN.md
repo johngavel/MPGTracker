@@ -94,8 +94,9 @@ All domain types are immutable Java `record`s or `enum`s validating invariants o
   - Odometer `0.0`–`999,999.9` (`XXXXXX.X`, scale `1`); Trip `0.1`–`999.9` (`XXX.X`, scale `1`); Gallons `0.001`–`99.999` (`XX.XXX`, scale `3`); Price/gal `0.000`–`99.999` (`XX.XX9`, scale `3`); Total cost `0.00`–`999.99` (`XXX.XX`, scale `2`); Tank capacity `1.0`–`99.9` (`XX.X`, scale `1`); Year `1900`–`2100`; Text limits: Nickname `1`–`30` chars, Make/Model/Station `≤ 50` chars, Notes `≤ 250` chars.
 - **MPG & Cost/Mile:**
   - `mpg = derivedDistanceMiles / gallons` (computed at scale `4`, formatted to 1 decimal place in UI).
-  - `costPerMile = totalCost / derivedDistanceMiles` (computed at scale `4`, formatted to 2 or 3 decimal places in UI).
-  - Weighted overall and rolling-5 averages compute `sum(distanceMiles) / sum(gallons)` across tracked entries rather than unweighted mean-of-ratios.
+  - `costPerMile = totalCost / derivedDistanceMiles` (computed at scale `4`, formatted to 2 decimal places in UI).
+  - Weighted overall, rolling-5, and windowed Trends averages compute `sum(miles) / sum(gallons)` (and `sum(cost) / sum(gallons)` or `sum(cost) / sum(miles)`) across included entries rather than unweighted mean-of-ratios.
+  - Dashboard Last MPG delta compares the displayed 1-decimal Last MPG and Overall Average MPG (`HALF_UP`).
 - **Live Preview:** `MpgCalculator.previewEstimate(...)` evaluates unsaved form inputs against the vehicle's latest odometer reading so `LogTabView` displays live estimated MPG and `$/mi` without mutating state.
 
 ### 2.3 Services & Atomic Persistence (`REQ-2.2`, `REQ-2.5`, `REQ-3.1`)
@@ -105,7 +106,7 @@ All domain types are immutable Java `record`s or `enum`s validating invariants o
   - Pure-Java RFC 4180 writer/parser supporting quoted fields, embedded commas, escaped `""`, and CRLF/LF newlines.
   - Fixed header: `vehicle_nickname,date,distance_mode,odometer_miles,trip_miles,gallons,price_per_gallon,total_cost,mpg,fuel_grade,station,notes`.
   - Transactional import validates all rows (including malformed dates) before committing, matches or creates vehicles by trimmed case-insensitive `vehicle_nickname` (or legacy `vehicle_name` alias; defaults to active vehicle when omitted), skips exact duplicates, and returns `CsvImportResult(importedCount, skippedDuplicates, createdVehicles, errors)`.
-- **`LocalRepository` & `JsonStore`:** Persists `vehicles.json`, `fillups.json`, and `settings.json` under `Context.getFilesDir()/mpgtracker/`. Every write wraps data in `SchemaEnvelope` (`schemaVersion = 1`), writes to `*.tmp`, backs up the prior file to `*.bak`, and atomically moves `*.tmp` into place. Reads reject future schema versions with `SchemaVersionException` and recover automatically from `*.bak` on corruption.
+- **`LocalRepository` & `JsonStore`:** Persists `vehicles.json`, `fillups.json`, and `app-settings.json` under `Context.getFilesDir()/mpgtracker/`. Every write wraps data in `SchemaEnvelope` (`schemaVersion = 1`), writes to `*.tmp`, backs up the prior file to `*.bak`, and atomically moves `*.tmp` into place. Reads reject future schema versions with `SchemaVersionException` and recover automatically from `*.bak` on corruption.
 
 ---
 

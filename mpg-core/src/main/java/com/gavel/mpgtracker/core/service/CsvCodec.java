@@ -6,12 +6,31 @@
 package com.gavel.mpgtracker.core.service;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /** Pure-Java RFC 4180 CSV encoder and parser supporting quoted commas, quotes, and newlines. */
 public final class CsvCodec {
 
   private CsvCodec() {}
+
+  static Map<String, Integer> mapHeaders(List<String> headerRow) {
+    Map<String, Integer> map = new HashMap<>();
+    for (int i = 0; i < headerRow.size(); i++) {
+      map.put(headerRow.get(i).trim().toLowerCase(Locale.ROOT), i);
+    }
+    return map;
+  }
+
+  static String cell(List<String> row, Map<String, Integer> headerIndex, String name) {
+    Integer idx = headerIndex.get(name);
+    if (idx == null || idx >= row.size()) {
+      return "";
+    }
+    return row.get(idx).trim();
+  }
 
   /**
    * Formats a row of fields as a single RFC 4180 CSV line (without trailing newline).

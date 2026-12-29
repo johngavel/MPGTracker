@@ -41,7 +41,7 @@ public final class FillUpService {
    * Creates a fill-up service backed by {@code repository} and {@code clock}.
    *
    * @param repository local JSON repository
-   * @param clock injectable UTC clock for default dates and timestamps
+   * @param clock injectable clock for default dates and timestamps
    */
   public FillUpService(LocalRepository repository, Clock clock) {
     this.repository = Objects.requireNonNull(repository, "repository");
@@ -83,6 +83,21 @@ public final class FillUpService {
    */
   public BigDecimal latestOdometerForVehicle(String vehicleId) throws IOException {
     return MpgCalculator.latestOdometer(filterByVehicle(repository.loadFillUps(), vehicleId));
+  }
+
+  /**
+   * Returns the running odometer reading on or before {@code targetDate} for {@code vehicleId}, or
+   * null if none exists.
+   *
+   * @param vehicleId target vehicle UUID
+   * @param targetDate inclusive cutoff date (nullable for latest)
+   * @return running odometer miles or null
+   * @throws IOException if storage cannot be read
+   */
+  public BigDecimal odometerPrecedingDate(String vehicleId, LocalDate targetDate)
+      throws IOException {
+    return MpgCalculator.odometerPrecedingDate(
+        filterByVehicle(repository.loadFillUps(), vehicleId), targetDate);
   }
 
   /**

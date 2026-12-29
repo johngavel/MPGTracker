@@ -171,6 +171,49 @@ public class MainActivityTest {
     assertEquals("250.5", trip2.getText().toString());
   }
 
+  @Test
+  public void dashboardDisplaysBaselineStatusWithoutEmptyMpgHero() throws IOException {
+    MPGTrackerApp app = MPGTrackerApp.from(RuntimeEnvironment.getApplication());
+    Vehicle baseCar = app.vehicleService().addVehicle(VehicleDraft.ofNickname("Baseline Car"));
+    app.fillUpService()
+        .addFillUp(
+            new FillUpDraft(
+                baseCar.id(),
+                LocalDate.of(2026, 12, 20),
+                DistanceMode.ODOMETER,
+                new BigDecimal("10000.0"),
+                null,
+                new BigDecimal("10.000"),
+                new BigDecimal("3.459"),
+                null,
+                FuelGrade.REGULAR_87,
+                "Shell",
+                ""));
+
+    MainActivity activity =
+        Robolectric.buildActivity(MainActivity.class).create().start().resume().get();
+    ((BottomNavigationView) activity.findViewById(R.id.bottom_navigation))
+        .setSelectedItemId(R.id.nav_dashboard);
+    View root = activity.findViewById(R.id.tab_container);
+    assertTrue(containsText(root, activity.getString(R.string.dashboard_baseline_status)));
+  }
+
+  private static boolean containsText(View root, String target) {
+    if (root instanceof android.widget.TextView tv
+        && tv.getText() != null
+        && tv.getText().toString().contains(target)) {
+      return true;
+    }
+    if (root instanceof ViewGroup group) {
+      for (int i = 0; i < group.getChildCount(); i++) {
+        if (containsText(group.getChildAt(i), target)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   private static EditText findEditTextByHint(View root, String hint) {
     if (root instanceof EditText et && et.getHint() != null && hint.contentEquals(et.getHint())) {
       return et;

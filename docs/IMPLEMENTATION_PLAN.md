@@ -49,18 +49,18 @@ Phased execution plan from environment & signing setup through `:mpg-core` domai
 
 ---
 
-## Phase 2 — `mpg-core` (Domain Models, Calculations, CSV & Persistence)
+## Phase 2 — `mpg-core` (Domain Models, Calculations, CSV & Persistence) — **Completed**
 1. **Domain Models (`com.gavel.mpgtracker.core.model`):** Implement `Vehicle`, `DistanceMode`, `FuelGrade`, `FillUp`, `ComputedFillUp`, `VehicleStats`, `TrendWindow`, `TrendMetric`, `TrendPoint`, `TrendSeries`, and update `AppSettings` (`activeVehicleId`, `lastDistanceMode`). Remove template `SampleItem` / `SampleItemService`.
 2. **Calculator (`MpgCalculator`):** Implement `BigDecimal` auto-linked price/total helpers, chronological odometer-delta derivation, baseline detection, live preview estimation, weighted overall/last-5 `VehicleStats`, and windowed `TrendSeries`.
-3. **Storage & Services:** Extend `LocalRepository` for `vehicles.json`, `fillups.json`, and `settings.json` with atomic `JsonStore` persistence; implement `Clock`-injected `VehicleService` and `FillUpService` (including odometer monotonicity validation and recomputation).
+3. **Storage & Services:** Extend `LocalRepository` for `vehicles.json`, `fillups.json`, and `app-settings.json` with atomic `JsonStore` persistence; implement `Clock`-injected `VehicleService` and `FillUpService` (including odometer monotonicity validation and recomputation).
 4. **CSV Transfer (`CsvTransferService`):** Implement pure-Java RFC 4180 export (active/all vehicles) and transactional import (auto-vehicle matching/creation, idempotent deduplication, row-level errors).
 5. **Core Tests:** Add comprehensive JUnit 6 tests (`MpgCalculatorTest`, `VehicleServiceTest`, `FillUpServiceTest`, `CsvTransferServiceTest`, updated `JsonStoreAndServiceTest`) and verify ArchUnit boundary + `./ci.sh`.
 
 ---
 
-## Phase 3 — `android-app` (Material 3 Android Views UI, Charts & Headless Mockups)
-1. **5-Tab Shell & Vehicle Switcher (`MainActivity`):** Wire **Log** (cold-launch default), **Dashboard**, **History**, **Trends**, and **Settings** tabs, rotation tab preservation, top active-vehicle dropdown, and SAF CSV export/import launchers.
-2. **Startup Quick-Entry Screen (`LogTabView`):** Implement compact Last/Avg MPG strip, inline first-vehicle onboarding, Odometer/Trip toggle with previous-odometer hint, Gallons, side-by-side auto-linked `$/gal` & `Total $`, collapsible **More details** (Date, Grade, Station, Notes), live MPG/`$/mi` preview strip, and **Save Fill-Up** with confirmation banner + form reset.
+## Phase 3 — `android-app` (Material 3 Android Views UI, Charts & Headless Mockups) — **Completed**
+1. **5-Tab Shell (`MainActivity`):** Wire **Log** (cold-launch default), **Dashboard**, **History**, **Trends**, and **Settings** tabs, rotation state preservation, and SAF CSV export/import launchers.
+2. **Startup Quick-Entry Screen (`LogTabView`):** Implement inline vehicle **Nickname** buttons, compact Last/Avg MPG strip, inline first-vehicle onboarding, Trip/Odometer toggle with previous-odometer hint, Date (`MMM d, yyyy` with calendar picker), Gallons, side-by-side auto-linked `$/gal` & `Total $`, collapsible **More details** (Grade, Station, Notes), live `Est. MPG` caption, and **Save Fill-Up** with confirmation banner + form reset.
 3. **Dashboard & History (`DashboardTabView`, `HistoryTabView`, `FillUpListAdapter`, `EditFillUpDialog`):** Implement metric cards, month/year sectioned history list, and tap-to-edit/delete dialog.
 4. **Trends & Custom Chart (`TrendsTabView`, `TrendChartView`):** Implement offline native Canvas line chart with dashed average line, metric toggle (`MPG` / `$/gal` / `$/mi`), and window chips (`Last 10`, `Last 25`, `This Year`, `All Time`).
 5. **Settings & Vehicles (`SettingsTabView`, `VehicleEditorDialog`):** Implement vehicle list CRUD (Add/Edit/Archive/Delete with fill-up count confirmation), CSV export/import triggers, theme selector, wake lock, and About/Diagnostic Logs.

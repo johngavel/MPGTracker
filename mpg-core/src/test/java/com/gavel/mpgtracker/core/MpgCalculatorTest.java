@@ -117,6 +117,38 @@ class MpgCalculatorTest {
   }
 
   @Test
+  @DisplayName("Trends average uses weighted totals matching Dashboard and respects preceding date")
+  void weightedTrendsAndPrecedingOdometer_workDeterministically() {
+    List<FillUp> unequal =
+        List.of(
+            odometerEntry("b1", LocalDate.of(2026, 12, 1), "10000.0", "3.000", 0),
+            odometerEntry("b2", LocalDate.of(2026, 12, 10), "10300.0", "3.000", 60),
+            new FillUp(
+                "b3",
+                "v1",
+                LocalDate.of(2026, 12, 20),
+                DistanceMode.TRIP,
+                null,
+                new BigDecimal("100.0"),
+                new BigDecimal("5.000"),
+                new BigDecimal("4.000"),
+                new BigDecimal("20.00"),
+                FuelGrade.REGULAR_87,
+                "Shell",
+                "",
+                T0.plusSeconds(120)));
+    List<ComputedFillUp> computed = MpgCalculator.computeFillUps(unequal);
+    VehicleStats stats = MpgCalculator.computeStats(computed);
+    TrendSeries series =
+        MpgCalculator.buildTrendSeries(computed, TrendMetric.MPG, TrendWindow.ALL_TIME, 2026);
+    assertEquals(stats.overallAverageMpg(), series.averageValue());
+    assertEquals(new BigDecimal("26.6667"), series.averageValue());
+    assertEquals(
+        new BigDecimal("10000.0"),
+        MpgCalculator.odometerPrecedingDate(unequal, LocalDate.of(2026, 12, 5)));
+  }
+
+  @Test
   @DisplayName("Live preview handles baseline odometer, valid estimate, and invalid odometer")
   void previewEstimate_coversBaselineValidAndInvalid() {
     FillUpDraft baselineDraft =

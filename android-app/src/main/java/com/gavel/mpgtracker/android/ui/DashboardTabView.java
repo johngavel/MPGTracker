@@ -105,7 +105,15 @@ public final class DashboardTabView {
               context, context.getString(R.string.log_summary_empty, vehicle.nickname())));
       return card;
     }
+    if (stats.trackedFillUpCount() == 0) {
+      card.addView(
+          UiHelper.createMuted(context, context.getString(R.string.dashboard_baseline_status)));
+      addTotalsFooter(card, stats);
+      return card;
+    }
 
+    card.addView(
+        UiHelper.createMuted(context, context.getString(R.string.dashboard_last_fillup_label)));
     TextView hero = new TextView(context);
     hero.setText(
         context.getString(R.string.history_mpg_badge, UiHelper.formatMpg(stats.lastMpg())));
@@ -114,7 +122,7 @@ public final class DashboardTabView {
     hero.setTypeface(hero.getTypeface(), Typeface.BOLD);
     card.addView(hero);
 
-    String delta = UiHelper.formatSignedMpgDelta(stats.lastMpgDelta());
+    String delta = UiHelper.formatDisplayedMpgDelta(stats.lastMpg(), stats.overallAverageMpg());
     if (!delta.isEmpty()) {
       card.addView(UiHelper.createMuted(context, delta));
     }
@@ -132,12 +140,18 @@ public final class DashboardTabView {
             R.string.dashboard_recent_mpg_label,
             context.getString(
                 R.string.history_mpg_badge, UiHelper.formatMpg(stats.recentAverageMpg()))));
+    String cpmDisplay =
+        stats.averageCostPerMile() == null
+            ? "—"
+            : context.getString(
+                R.string.dashboard_cost_mile_value,
+                UiHelper.formatCostPerMile(stats.averageCostPerMile()));
     card.addView(
         buildMetricRow(
             R.string.dashboard_best_worst_label,
             UiHelper.formatMpg(stats.bestMpg()) + " / " + UiHelper.formatMpg(stats.worstMpg()),
             R.string.dashboard_cost_mile_label,
-            UiHelper.formatCostPerMile(stats.averageCostPerMile())));
+            cpmDisplay));
   }
 
   private void addTotalsFooter(LinearLayout card, VehicleStats stats) {

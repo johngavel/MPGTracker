@@ -68,7 +68,7 @@ final class LogFormWidgets {
     et.setCompoundDrawablePadding(UiHelper.dp(context, GAP_DP));
     LocalDate start = initialDate == null ? LocalDate.now() : initialDate;
     et.setText(formatDisplayDate(start));
-    et.setOnClickListener(v -> showDatePicker(context, et));
+    et.setOnClickListener(v -> showDatePicker(context, et, start));
     return et;
   }
 
@@ -88,8 +88,8 @@ final class LogFormWidgets {
     }
   }
 
-  private static void showDatePicker(Context context, EditText target) {
-    LocalDate current = parseDateOrToday(textOf(target));
+  private static void showDatePicker(Context context, EditText target, LocalDate fallbackDate) {
+    LocalDate current = parseDateOrFallback(textOf(target), fallbackDate);
     new DatePickerDialog(
             context,
             (view, year, month, dayOfMonth) ->
@@ -100,12 +100,12 @@ final class LogFormWidgets {
         .show();
   }
 
-  private static LocalDate parseDateOrToday(String raw) {
+  private static LocalDate parseDateOrFallback(String raw, LocalDate fallbackDate) {
     try {
       LocalDate parsed = parseDisplayDateOrNull(raw);
-      return parsed == null ? LocalDate.now() : parsed;
+      return parsed == null ? fallbackDate : parsed;
     } catch (RuntimeException ex) {
-      return LocalDate.now();
+      return fallbackDate;
     }
   }
 

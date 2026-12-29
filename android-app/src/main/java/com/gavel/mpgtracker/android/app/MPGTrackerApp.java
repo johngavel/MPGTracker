@@ -17,10 +17,12 @@ import com.gavel.mpgtracker.core.service.VehicleService;
 import com.gavel.mpgtracker.core.storage.LocalRepository;
 import java.io.IOException;
 import java.time.Clock;
+import java.time.LocalDate;
 
 /** Android Application wiring pure-Java core services, local storage, and diagnostic logs. */
 public final class MPGTrackerApp extends Application {
 
+  private Clock clock;
   private LocalRepository repository;
   private VehicleService vehicleService;
   private FillUpService fillUpService;
@@ -31,7 +33,7 @@ public final class MPGTrackerApp extends Application {
   @Override
   public void onCreate() {
     super.onCreate();
-    Clock clock = Clock.systemDefaultZone();
+    this.clock = Clock.systemDefaultZone();
     this.repository = new LocalRepository(AndroidPaths.dataDir(this));
     this.vehicleService = new VehicleService(repository, clock);
     this.fillUpService = new FillUpService(repository, clock);
@@ -65,6 +67,24 @@ public final class MPGTrackerApp extends Application {
           case SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
         };
     AppCompatDelegate.setDefaultNightMode(nightMode);
+  }
+
+  /**
+   * Returns the injected application clock.
+   *
+   * @return application clock
+   */
+  public Clock clock() {
+    return clock;
+  }
+
+  /**
+   * Returns today's calendar date using the injected application clock.
+   *
+   * @return current local date
+   */
+  public LocalDate today() {
+    return LocalDate.now(clock);
   }
 
   /**

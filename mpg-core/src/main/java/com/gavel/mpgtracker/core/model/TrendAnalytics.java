@@ -148,44 +148,67 @@ public final class TrendAnalytics {
       List<ComputedFillUp> computed, TrendMetric metric, TrendWindow window, int currentYear) {
     Objects.requireNonNull(metric, "metric");
     Objects.requireNonNull(window, "window");
-    List<TrendPoint> filtered = applyWindow(extractPoints(computed, metric), window, currentYear);
+    List<WindowItem> filtered = applyWindow(extractItems(computed, metric), window, currentYear);
     if (filtered.isEmpty()) {
       return new TrendSeries(metric, window, List.of(), null, null, null);
     }
-    BigDecimal min = filtered.get(0).value();
-    BigDecimal max = filtered.get(0).value();
-    BigDecimal sum = BigDecimal.ZERO;
-    for (TrendPoint pt : filtered) {
+    List<TrendPoint> points = new ArrayList<>(filtered.size());
+    BigDecimal min = filtered.get(0).point().value();
+    BigDecimal max = filtered.get(0).point().value();
+    for (WindowItem item : filtered) {
+      TrendPoint pt = item.point();
+      points.add(pt);
       if (pt.value().compareTo(min) < 0) {
         min = pt.value();
       }
       if (pt.value().compareTo(max) > 0) {
         max = pt.value();
       }
-      sum = sum.add(pt.value());
     }
-    BigDecimal avg =
-        sum.divide(
-            BigDecimal.valueOf(filtered.size()),
-            AppConstants.DERIVED_METRIC_SCALE,
-            AppConstants.ROUNDING);
-    return new TrendSeries(metric, window, filtered, min, avg, max);
+    BigDecimal avg = computeWeightedAverage(filtered, metric);
+    return new TrendSeries(metric, window, List.copyOf(points), min, avg, max);
   }
 
-  private static List<TrendPoint> extractPoints(List<ComputedFillUp> computed, TrendMetric metric) {
+  private static BigDecimal computeWeightedAverage(List<WindowItem> items, TrendMetric metric) {
+    BigDecimal numerator = BigDecimal.ZERO;
+    BigDecimal denominator = BigDecimal.ZERO;
+    for (WindowItem item : items) {
+      ComputedFillUp entry = item.entry();
+      switch (metric) {
+        case MPG -> {
+          numerator = numerator.add(entry.derivedDistanceMiles());
+          denominator = denominator.add(entry.fillUp().gallons());
+        }
+        case PRICE_PER_GALLON -> {
+          numerator = numerator.add(entry.fillUp().totalCost());
+          denominator = denominator.add(entry.fillUp().gallons());
+        }
+        case COST_PER_MILE -> {
+          numerator = numerator.add(entry.fillUp().totalCost());
+          denominator = denominator.add(entry.derivedDistanceMiles());
+        }
+      }
+    }
+    return denominator.compareTo(BigDecimal.ZERO) > 0
+        ? numerator.divide(denominator, AppConstants.DERIVED_METRIC_SCALE, AppConstants.ROUNDING)
+        : null;
+  }
+
+  private static List<WindowItem> extractItems(List<ComputedFillUp> computed, TrendMetric metric) {
     if (computed == null || computed.isEmpty()) {
       return List.of();
     }
-    List<TrendPoint> points = new ArrayList<>();
+    List<WindowItem> items = new ArrayList<>();
     for (ComputedFillUp entry : computed) {
       BigDecimal val = extractMetricValue(entry, metric);
       if (val != null) {
-        points.add(
+        TrendPoint pt =
             new TrendPoint(
-                entry.fillUp().date(), SHORT_DATE_FMT.format(entry.fillUp().date()), val));
+                entry.fillUp().date(), SHORT_DATE_FMT.format(entry.fillUp().date()), val);
+        items.add(new WindowItem(pt, entry));
       }
     }
-    return points;
+    return items;
   }
 
   private static BigDecimal extractMetricValue(ComputedFillUp entry, TrendMetric metric) {
@@ -199,20 +222,23 @@ public final class TrendAnalytics {
     };
   }
 
-  private static List<TrendPoint> applyWindow(
-      List<TrendPoint> points, TrendWindow window, int currentYear) {
+  private static List<WindowItem> applyWindow(
+      List<WindowItem> items, TrendWindow window, int currentYear) {
     return switch (window) {
-      case LAST_10 -> tail(points, LAST_10_LIMIT);
-      case LAST_25 -> tail(points, LAST_25_LIMIT);
-      case THIS_YEAR -> points.stream().filter(p -> p.date().getYear() == currentYear).toList();
-      case ALL_TIME -> List.copyOf(points);
+      case LAST_10 -> tail(items, LAST_10_LIMIT);
+      case LAST_25 -> tail(items, LAST_25_LIMIT);
+      case THIS_YEAR ->
+          items.stream().filter(i -> i.point().date().getYear() == currentYear).toList();
+      case ALL_TIME -> List.copyOf(items);
     };
   }
 
-  private static List<TrendPoint> tail(List<TrendPoint> points, int limit) {
-    int start = Math.max(0, points.size() - limit);
-    return List.copyOf(points.subList(start, points.size()));
+  private static List<WindowItem> tail(List<WindowItem> items, int limit) {
+    int start = Math.max(0, items.size() - limit);
+    return List.copyOf(items.subList(start, items.size()));
   }
+
+  private record WindowItem(TrendPoint point, ComputedFillUp entry) {}
 
   private record TrackedTotals(
       BigDecimal miles,

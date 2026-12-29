@@ -11,6 +11,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Toast;
+import androidx.appcompat.app.AlertDialog;
 import com.gavel.mpgtracker.R;
 import com.gavel.mpgtracker.android.app.MPGTrackerApp;
 import com.gavel.mpgtracker.core.model.AppConstants;
@@ -42,13 +43,21 @@ public final class VehicleEditorDialog {
   public static void show(Context context, MPGTrackerApp app, Vehicle existing, Runnable onSaved) {
     Fields fields = createFields(context, existing);
     ScrollView scroll = buildFormView(context, fields);
-    new MaterialAlertDialogBuilder(context)
-        .setTitle(existing == null ? R.string.vehicle_add_title : R.string.vehicle_edit_title)
-        .setView(scroll)
-        .setPositiveButton(
-            R.string.action_save, (d, w) -> saveVehicle(context, app, existing, fields, onSaved))
-        .setNegativeButton(R.string.action_cancel, null)
-        .show();
+    AlertDialog dialog =
+        new MaterialAlertDialogBuilder(context)
+            .setTitle(existing == null ? R.string.vehicle_add_title : R.string.vehicle_edit_title)
+            .setView(scroll)
+            .setPositiveButton(R.string.action_save, null)
+            .setNegativeButton(R.string.action_cancel, null)
+            .show();
+    dialog
+        .getButton(AlertDialog.BUTTON_POSITIVE)
+        .setOnClickListener(
+            v -> {
+              if (saveVehicle(context, app, existing, fields, onSaved)) {
+                dialog.dismiss();
+              }
+            });
   }
 
   private static Fields createFields(Context context, Vehicle existing) {
@@ -95,7 +104,7 @@ public final class VehicleEditorDialog {
     return scroll;
   }
 
-  private static void saveVehicle(
+  private static boolean saveVehicle(
       Context context, MPGTrackerApp app, Vehicle existing, Fields f, Runnable onSaved) {
     try {
       String yearStr = textOf(f.year);
@@ -110,16 +119,16 @@ public final class VehicleEditorDialog {
         app.vehicleService().updateVehicle(existing.id(), draft);
       }
       onSaved.run();
+      return true;
     } catch (RuntimeException | IOException ex) {
       Toast.makeText(context, ex.getMessage(), Toast.LENGTH_LONG).show();
+      return false;
     }
   }
 
   private static EditText field(Context context, int hintRes, String val, int inputType) {
-    EditText et = new EditText(context);
-    et.setHint(hintRes);
+    EditText et = LogFormWidgets.createTextInput(context, hintRes, inputType);
     et.setText(val);
-    et.setInputType(inputType);
     return et;
   }
 

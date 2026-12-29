@@ -96,9 +96,6 @@ public final class AppConstants {
   /** Maximum character length for vehicle and fill-up notes. */
   public static final int MAX_NOTE_LENGTH = 250;
 
-  /** Maximum character length for legacy starter titles. */
-  public static final int MAX_TITLE_LENGTH = 200;
-
   /** Default file name for persisted vehicles. */
   public static final String VEHICLES_FILE = "vehicles.json";
 

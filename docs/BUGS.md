@@ -42,6 +42,18 @@ Local tracker for bugs, regressions, and UI/UX issues found during development, 
 | **BUG-018** | Verified | Low | Log | Date field lacks a visual calendar/picker affordance icon | `main` | `v0.1.0-rc.2` |
 | **BUG-019** | Verified | Low | Log | Top-left toolbar emblem (`ic_brand_emblem`) and launcher foreground still use the generic template list icon | `main` | `v0.1.0-rc.2` |
 | **BUG-020** | Verified | Low | Trends | Multi-vehicle legend lines wrap mid-parenthesis due to repeating units 3 times | `main` | `v0.1.0-rc.2` |
+| **BUG-021** | Verified | Medium | Requirements / Spec | Stale workflow descriptions in `docs/TEST_PLAN.md` and `README.md` reference removed global vehicle switcher, Date inside More details, and "Export active vehicle" | `v0.1.0-rc.2` | `v0.1.0-rc.3` |
+| **BUG-022** | Verified | Low | Design / Architecture | Minor doc/code drift (`DESIGN.md` cites `settings.json` vs `app-settings.json` & "2 or 3 decimal places" for `costPerMile`; `IMPLEMENTATION_PLAN.md` stale; service Javadocs say "UTC clock"; dead `AppConstants.MAX_TITLE_LENGTH`) | `v0.1.0-rc.2` | `v0.1.0-rc.3` |
+| **BUG-023** | Verified | High | Settings | `MainActivity` does not persist `exportAllMode` / `exportVehicleId` in `onSaveInstanceState`, risking exporting the wrong vehicle if Android recreates the activity during SAF document creation | `v0.1.0-rc.2` | `v0.1.0-rc.3` |
+| **BUG-024** | Verified | Medium | History | `EditFillUpDialog` ignores single-field fuel edits (`edited[]` starts at `{-1, -1}`), auto-dismisses on validation error (losing edits) in both `EditFillUpDialog` and `VehicleEditorDialog`, and omits `48dp` `minHeight`/theme colors on dialog inputs | `v0.1.0-rc.2` | `v0.1.0-rc.3` |
+| **BUG-025** | Verified | Medium | Dashboard | Baseline-only vehicle (`fillUpCount == 1`, `trackedFillUpCount == 0`) displays a large `— MPG` hero and all-dash grid instead of a clean baseline status message | `v0.1.0-rc.2` | `v0.1.0-rc.3` |
+| **BUG-026** | Verified | Medium | Log | Live MPG preview for backdated `ODOMETER` fill-ups compares against `latestOdometerForVehicle` instead of the odometer preceding the selected date | `v0.1.0-rc.2` | `v0.1.0-rc.3` |
+| **BUG-027** | Verified | Medium | Trends | `TrendAnalytics.buildTrendSeries` computes `averageValue` as an unweighted mean of points instead of a distance/gallon-weighted average, causing **All Time** Trends `Avg` to disagree with Dashboard **Overall Average** | `v0.1.0-rc.2` | `v0.1.0-rc.3` |
+| **BUG-028** | Verified | Low | Core / Persistence | `MainActivity.startSingleVehicleExport` creates malformed filenames for punctuation/non-ASCII nicknames, and `CsvTransferService.importCsv` into an empty store leaves `AppSettings.activeVehicleId` null | `v0.1.0-rc.2` | `v0.1.0-rc.3` |
+| **BUG-029** | Verified | Low | Core / Persistence | `LogFormState` and `LogFormWidgets` call `LocalDate.now()` directly instead of using the injected `Clock` (`REQ-2.3.1`, `REQ-3.3`) | `v0.1.0-rc.2` | `v0.1.0-rc.3` |
+| **BUG-030** | Verified | Medium | Trends | Dark-mode Trends series 0 uses `@color/accent` (`#4682B4`, `3.55:1` contrast against dark `card_bg` `#26292E`, failing WCAG AA 4.5:1 for 12sp legend text) instead of a DayNight `chart_series_0`; trailing `rightMargin` misaligns metric/window button rows with chart card | `v0.1.0-rc.2` | `v0.1.0-rc.3` |
+| **BUG-031** | Verified | Low | Dashboard | Dashboard hero MPG (`34.9 MPG`) lacks a "Last Fill-Up" label above it, and `Avg Cost / Mile` displays `$0.10` without the `/mi` unit specified in `REQ-2.3.4` | `v0.1.0-rc.2` | `v0.1.0-rc.3` |
+| **BUG-032** | Verified | Low | Settings | Settings vehicle list uses regular 14sp nicknames weaker than the bold uppercase `EDIT / ARCHIVE / DELETE` buttons below, indents action buttons via `borderlessButtonStyle`, lacks destructive styling for `DELETE`, and lacks dividers between vehicles | `v0.1.0-rc.2` | `v0.1.0-rc.3` |
 
 ---
 
@@ -52,6 +64,54 @@ Local tracker for bugs, regressions, and UI/UX issues found during development, 
 ---
 
 ## Resolved Issues
+
+### BUG-021 — Stale workflow descriptions in `docs/TEST_PLAN.md` and `README.md`
+- **Status:** Verified | **Severity:** Medium | **Area:** Requirements / Spec | **Fixed In:** `v0.1.0-rc.3`
+- **Resolution:** Synced `docs/TEST_PLAN.md` and `README.md` with inline vehicle nickname buttons, Date under Trip/Odometer (`MMM d, yyyy` + calendar picker), **Export Vehicle CSV** picker, and CSV import summary dialog.
+
+### BUG-022 — Minor documentation, Javadoc, and constant drift
+- **Status:** Verified | **Severity:** Low | **Area:** Design / Architecture | **Fixed In:** `v0.1.0-rc.3`
+- **Resolution:** Fixed `app-settings.json` and 2-decimal `costPerMile` wording in `docs/DESIGN.md`, updated `docs/IMPLEMENTATION_PLAN.md`, updated service `@param clock` Javadocs, and removed unused `AppConstants.MAX_TITLE_LENGTH`.
+
+### BUG-023 — `MainActivity` does not persist SAF export state across activity recreation
+- **Status:** Verified | **Severity:** High | **Area:** Settings | **Fixed In:** `v0.1.0-rc.3`
+- **Resolution:** Saved and restored `exportAllMode` and `exportVehicleId` in `MainActivity.onSaveInstanceState` and `onCreate`.
+
+### BUG-024 — `EditFillUpDialog` single-field fuel sync, dialog dismiss-on-error, and input styling
+- **Status:** Verified | **Severity:** Medium | **Area:** History | **Fixed In:** `v0.1.0-rc.3`
+- **Resolution:** Seeded `EditFillUpDialog` fuel sync `{FIELD_GALLONS, FIELD_PPG}`, kept `EditFillUpDialog` and `VehicleEditorDialog` open when validation fails so edits are preserved, and used `LogFormWidgets.createTextInput` for 48dp touch targets and DayNight colors.
+
+### BUG-025 — Baseline-only vehicle renders `— MPG` hero and all-dash grid on Dashboard
+- **Status:** Verified | **Severity:** Medium | **Area:** Dashboard | **Fixed In:** `v0.1.0-rc.3`
+- **Resolution:** Added explicit `trackedFillUpCount() == 0` handling in `DashboardTabView` displaying `dashboard_baseline_status` plus totals, verified in `MainActivityTest.dashboardDisplaysBaselineStatusWithoutEmptyMpgHero`.
+
+### BUG-026 — Live preview for backdated `ODOMETER` fill-ups uses `latestOdometerForVehicle`
+- **Status:** Verified | **Severity:** Medium | **Area:** Log | **Fixed In:** `v0.1.0-rc.3`
+- **Resolution:** Added `MpgCalculator.odometerPrecedingDate` / `FillUpService.odometerPrecedingDate` and refreshed `LogTabView` odometer hints and live preview whenever the Date changes.
+
+### BUG-027 — Trends `averageValue` uses unweighted mean instead of weighted average
+- **Status:** Verified | **Severity:** Medium | **Area:** Trends | **Fixed In:** `v0.1.0-rc.3`
+- **Resolution:** Updated `TrendAnalytics.buildTrendSeries` to compute weighted averages (`sum(miles)/sum(gallons)`, `sum(cost)/sum(gallons)`, `sum(cost)/sum(miles)`) across the selected window, verified in `MpgCalculatorTest`.
+
+### BUG-028 — CSV export filename sanitization and empty-store import active vehicle selection
+- **Status:** Verified | **Severity:** Low | **Area:** Core / Persistence | **Fixed In:** `v0.1.0-rc.3`
+- **Resolution:** Trimmed/fallback-safe slug generation in `MainActivity.startSingleVehicleExport` and auto-selected the first non-archived vehicle in `CsvTransferService` when importing into an empty store (while keeping matched archived vehicles archived).
+
+### BUG-029 — `LogFormState` and `LogFormWidgets` use `LocalDate.now()` directly instead of injected `Clock`
+- **Status:** Verified | **Severity:** Low | **Area:** Core / Persistence | **Fixed In:** `v0.1.0-rc.3`
+- **Resolution:** Exposed `clock()` and `today()` on `MPGTrackerApp` and passed `app.today()` into `LogFormState` and `LogFormWidgets`.
+
+### BUG-030 — Dark-mode Trends series 0 contrast and misaligned filter button row margins
+- **Status:** Verified | **Severity:** Medium | **Area:** Trends | **Fixed In:** `v0.1.0-rc.3`
+- **Resolution:** Added DayNight `chart_series_0` (`#4682B4` light / `#60A5FA` dark) in `colors.xml` / `values-night/colors.xml` and removed trailing `rightMargin` on the last button in `TrendsTabView` metric/window rows.
+
+### BUG-031 — Dashboard hero MPG lacks "Last Fill-Up" label and `Avg Cost / Mile` omits `/mi`
+- **Status:** Verified | **Severity:** Low | **Area:** Dashboard | **Fixed In:** `v0.1.0-rc.3`
+- **Resolution:** Added `"Last Fill-Up"` caption above the Dashboard hero MPG, computed displayed delta from the 1-decimal displayed MPG values, and appended `/mi` to `Avg Cost / Mile`.
+
+### BUG-032 — Settings vehicle list hierarchy, action alignment, destructive styling, and dividers
+- **Status:** Verified | **Severity:** Low | **Area:** Settings | **Fixed In:** `v0.1.0-rc.3`
+- **Resolution:** Styled vehicle nicknames at `15sp` bold, aligned row action buttons flush-left with `@color/accent` (`Edit`/`Archive`) and `@color/danger_fg` (`Delete`), and added `1dp` dividers between vehicle rows.
 
 ### BUG-001 — Date in More details should default to today and provide a calendar picker
 - **Status:** Verified | **Severity:** Medium | **Area:** Log | **Fixed In:** `v0.1.0-rc.2`
