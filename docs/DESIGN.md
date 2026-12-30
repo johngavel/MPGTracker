@@ -101,7 +101,7 @@ All domain types are immutable Java `record`s or `enum`s validating invariants o
 
 ### 2.3 Services & Atomic Persistence (`REQ-2.2`, `REQ-2.5`, `REQ-3.1`)
 - **`VehicleService`:** Manages vehicle CRUD (enforcing case-insensitive unique nicknames across all vehicles including archived), archive/unarchive, active vehicle persistence in `AppSettings`, and automatic fallback to the next non-archived vehicle on archive/delete.
-- **`FillUpService`:** Manages fill-up CRUD, validates odometer monotonicity across chronologically neighboring entries on add/edit, recomputes derived metrics automatically, and exposes `latestOdometerForVehicle(vehicleId)`, `statsByVehicle()`, and `trendsByVehicle(metric, window)` for single-read batch renders.
+- **`FillUpService`:** Manages fill-up CRUD, validates odometer monotonicity across chronologically neighboring entries on add/edit, recomputes derived metrics automatically, and exposes `latestOdometerForVehicle(vehicleId)`, `odometerPrecedingDate(vehicleId, date)`, `statsByVehicle()`, and `trendsByVehicle(metric, window)` for single-read batch renders.
 - **`CsvTransferService` & `CsvCodec`:**
   - Pure-Java RFC 4180 writer/parser supporting quoted fields, embedded commas, escaped `""`, and CRLF/LF newlines.
   - Fixed header: `vehicle_nickname,date,distance_mode,odometer_miles,trip_miles,gallons,price_per_gallon,total_cost,mpg,fuel_grade,station,notes`.
@@ -114,7 +114,7 @@ All domain types are immutable Java `record`s or `enum`s validating invariants o
 
 ### 3.1 Startup & Navigation Flow
 - **5-Tab `BottomNavigationView`:** `Log` (startup default on cold launch), `Dashboard`, `History`, `Trends`, `Settings`. Configuration changes (rotations) preserve the currently selected tab via `savedInstanceState`.
-- **Top `MaterialToolbar`:** Shows app title and overflow menu (**About & Diagnostic Logs**). Vehicle selection is performed directly inline via highlighted vehicle **Nickname** buttons on **Log**, **History**, and **Trends** (while **Dashboard** shows all vehicles simultaneously in separate cards).
+- **Top `MaterialToolbar`:** Shows app title and overflow menu (**About**). Vehicle selection is performed directly inline via highlighted vehicle **Nickname** buttons on **Log**, **History**, and **Trends** (while **Dashboard** shows all vehicles simultaneously in separate cards).
 
 ### 3.2 Screen Breakdown (Each Class `≤ 400` LOC, Methods `≤ 40` LOC)
 - **`LogTabView` (`REQ-2.1.1`, `REQ-2.3.1`):**
@@ -123,10 +123,10 @@ All domain types are immutable Java `record`s or `enum`s validating invariants o
 - **`DashboardTabView` (`REQ-2.4.1`):** Displays all active vehicles, collecting each vehicle's fuel data into its own Material card headed by the vehicle's **Nickname** (Last MPG + delta vs. average, Overall/Recent-5/Best/Worst MPG, Average `$/mi` & `$/gal`, and Totals).
 - **`HistoryTabView` + `FillUpListAdapter` + `EditFillUpDialog` (`REQ-2.3.3`):** Month/Year sectioned `ListView`/`RecyclerView` reusing `item_section_header.xml` and `item_list_row.xml` with `≥ 48dp` touch targets, tap-to-edit modal dialog, and delete confirmation.
 - **`TrendsTabView` + `TrendChartView` (`REQ-2.4.2`):** Horizontal vehicle filter bar (**All** + one highlighted button per active vehicle **Nickname**), metric toggle (**MPG**, **$/gal**, **$/mi**), window selector (**Last 10**, **Last 25**, **This Year**, **All Time**), and a custom Canvas `TrendChartView` that overlays all plottable vehicles in distinct colors on a shared date X-axis with a color-coded legend when **All** is selected, or focuses on a single vehicle with its dashed average reference line when filtered (no network or WebView; renders cleanly in Robolectric Native Graphics).
-- **`SettingsTabView` + `VehicleEditorDialog` (`REQ-2.2`, `REQ-2.5`, `REQ-2.6.1`):** Vehicle management list (Add, Edit, Archive/Unarchive, Delete with fill-up count confirmation), CSV **Export Vehicle CSV** (with picker when >1 vehicle exists) / **Export All Vehicles CSV** / **Import CSV** (with summary & error dialog) buttons wired to SAF launchers in `MainActivity`, Material 3 Theme selector (**System / Light / Dark**), **Keep screen awake** toggle, and **About & Diagnostic Logs**.
+- **`SettingsTabView` + `VehicleEditorDialog` (`REQ-2.2`, `REQ-2.5`, `REQ-2.6.1`):** Vehicle management list (Add, Edit, Archive/Unarchive, Delete with fill-up count confirmation), CSV **Export Vehicle CSV** (with picker when >1 vehicle exists) / **Export All Vehicles CSV** / **Import CSV** (with summary & error dialog) buttons wired to SAF launchers in `MainActivity`, Material 3 Theme selector (**System / Light / Dark**), **Keep screen awake** toggle, and **About** (including `MainActivity.showLicensesDialog()` reading bundled `assets/third_party_licenses.txt`).
 
 ### 3.3 Theme & Accessibility
-- Centralized `@color/accent` (`#4682B4`), `@color/accent_dark` (`#36648B`), and DayNight multi-series chart palette (`@color/chart_series_1`..`5`) in `values/colors.xml` and `values-night/colors.xml`.
+- Centralized `@color/accent` (`#4682B4`), `@color/accent_dark` (`#36648B`), `@color/accent_text` (`#4682B4` light / `#60A5FA` dark for WCAG AA text-on-card contrast), `@color/danger_fg`, and DayNight multi-series chart palette (`@color/chart_series_0`..`5`) in `values/colors.xml` and `values-night/colors.xml`.
 - Minimum `48dp` touch targets and WCAG AA contrast across Light and Dark modes.
 
 ---

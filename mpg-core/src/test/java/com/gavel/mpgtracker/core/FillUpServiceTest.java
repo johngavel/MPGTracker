@@ -98,6 +98,25 @@ class FillUpServiceTest {
     assertEquals(3, fillUps.statsByVehicle().get(civic.id()).fillUpCount());
   }
 
+  @Test
+  @DisplayName("FillUpService previewFillUp uses odometer preceding draft date")
+  void fillUpService_previewUsesDatePrecedingOdometer(@TempDir Path tempDir) throws IOException {
+    LocalRepository repo = new LocalRepository(tempDir);
+    VehicleService vehicles = new VehicleService(repo, FIXED_CLOCK);
+    FillUpService fillUps = new FillUpService(repo, FIXED_CLOCK);
+    Vehicle civic = vehicles.addVehicle(VehicleDraft.ofNickname("Civic"));
+    fillUps.addFillUp(
+        odometerDraft(civic.id(), LocalDate.of(2026, 12, 1), "50000.0", "3.459", null));
+    fillUps.addFillUp(
+        odometerDraft(civic.id(), LocalDate.of(2026, 12, 15), "50350.0", "3.500", null));
+
+    var estimate =
+        fillUps.previewFillUp(
+            odometerDraft(civic.id(), LocalDate.of(2026, 12, 5), "50150.0", "3.459", null));
+    assertEquals(new BigDecimal("150.0"), estimate.distanceMiles());
+    assertEquals(new BigDecimal("15.0000"), estimate.mpg());
+  }
+
   private static FillUpDraft odometerDraft(
       String vehicleId, LocalDate date, String odo, String ppg, String total) {
     return new FillUpDraft(

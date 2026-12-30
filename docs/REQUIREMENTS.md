@@ -59,7 +59,7 @@
 ### 2.3 Fill-Up Logging & MPG Calculation
 
 #### `REQ-2.3.1` Startup Quick-Entry Screen & Fill-Up Editing
-- Provide an ultra-minimal, fast-entry form directly on the startup **Log** tab for adding new fill-ups, and an edit flow accessible from **History** for editing or deleting existing fill-ups.
+- Provide an ultra-minimal, fast-entry form directly on the startup **Log** tab for adding new fill-ups, and an edit flow accessible from **History** for editing or deleting existing fill-ups (keeping `DistanceMode` locked on edit).
 - **Startup Log screen layout (top to bottom):**
   1. **Single-Select Vehicle Nickname Buttons & Summary Strip:** A horizontal row of buttons—one per non-archived vehicle showing its **Nickname**—where exactly one vehicle is selected at a time and the active button is visually highlighted (`@color/accent`), followed by a 1-line summary showing the active vehicle's **Last MPG** and **Avg MPG** (or empty-state hint before the first fill-up).
   2. **Primary Visible Inputs (always shown, minimal scrolling):**
@@ -115,13 +115,13 @@
 
 #### `REQ-2.4.1` Dashboard Summary Metrics
 - Display all non-archived vehicles on the **Dashboard** tab, collecting each vehicle's fuel statistics into its own dedicated card headed by its **Nickname** (and optional year/make/model subtitle), computed in `:mpg-core`:
-  - **Last Fill-Up MPG** and delta vs. overall average (e.g., `+1.8 MPG` / `-0.9 MPG`)
+  - **Last Fill-Up MPG** and 1-decimal displayed delta vs. overall average (e.g., `+0.9 MPG vs avg` / `-0.9 MPG vs avg`)
   - **Overall Average MPG** (weighted: `totalTrackedMiles / totalTrackedGallons` across entries with valid distance)
   - **Recent Average MPG** (rolling weighted average of the last 5 entries with valid distance)
   - **Best MPG** and **Worst MPG**
   - **Average Cost per Mile (`$/mi`)** and **Average Price per Gallon (`$/gal`)**
   - **Totals:** Total fuel spend (`$`), total gallons (`gal`), total tracked miles (`mi`), and fill-up count
-- When no vehicles exist, display a clear empty state; when a vehicle has no fill-ups yet, display a compact empty hint inside its card.
+- When no vehicles exist, display a clear empty state; when a vehicle has no fill-ups yet, display a compact empty hint inside its card; when a vehicle has only a baseline odometer entry, display a baseline status message alongside its totals.
 
 #### `REQ-2.4.2` Offline MPG & Cost Trend Charts
 - Provide a **Trends** tab with custom native Android `View`/Canvas charts (zero network or WebView dependencies; fully renderable in headless Robolectric `UiMockupTest`).
@@ -137,7 +137,7 @@
 ### 2.5 Data Portability (CSV Export & Import)
 
 #### `REQ-2.5.1` Offline CSV Export (SAF)
-- Allow exporting either a **selected vehicle** (**Export Vehicle CSV**, opening a quick vehicle picker when more than one vehicle exists) or **all vehicles** (**Export All Vehicles CSV**) to a UTF-8 RFC 4180 CSV file via Android Storage Access Framework (`ACTION_CREATE_DOCUMENT`).
+- Allow exporting either a **selected vehicle** (**Export Vehicle CSV**, opening a quick vehicle picker when more than one vehicle exists and including archived vehicles badged `(Archived)`) or **all vehicles** (**Export All Vehicles CSV**) to a UTF-8 RFC 4180 CSV file via Android Storage Access Framework (`ACTION_CREATE_DOCUMENT`).
 - CSV columns (in fixed order):
   `vehicle_nickname,date,distance_mode,odometer_miles,trip_miles,gallons,price_per_gallon,total_cost,mpg,fuel_grade,station,notes`
 - Properly quote and escape fields containing commas, quotes, or newlines in `:mpg-core`.
@@ -151,8 +151,8 @@
 
 ### 2.6 Settings, Theme & Diagnostics
 
-#### `REQ-2.6.1` Theme, Wake Lock & Diagnostic Logs
-- Allow selecting **System / Light / Dark** Material 3 theme mode using centralized `@color/accent`, toggling `FLAG_KEEP_SCREEN_ON`, managing vehicles and CSV export/import, and viewing **About & Diagnostic Logs** showing `BuildInfo.version()`, MIT License, and rotating local logs.
+#### `REQ-2.6.1` Theme, Wake Lock & About
+- Allow selecting **System / Light / Dark** Material 3 theme mode using centralized `@color/accent`, toggling `FLAG_KEEP_SCREEN_ON`, managing vehicles and CSV export/import, and viewing **About** showing `BuildInfo.version()`, MIT License, and an offline **Open-Source Licenses** viewer (while rotating diagnostic logs remain stored internally in `logs/mpgtracker.log`).
 
 ---
 

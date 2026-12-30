@@ -106,6 +106,23 @@ public final class TrendChartView extends View {
   public void setSeriesEntries(List<SeriesEntry> seriesEntries) {
     this.entries = seriesEntries == null ? List.of() : List.copyOf(seriesEntries);
     precomputeRanges();
+    if (entries.isEmpty()) {
+      setContentDescription(null);
+    } else {
+      StringBuilder labels = new StringBuilder();
+      for (int i = 0; i < entries.size(); i++) {
+        if (i > 0) {
+          labels.append(", ");
+        }
+        labels.append(entries.get(i).label());
+      }
+      setContentDescription(
+          getContext()
+              .getString(
+                  R.string.trends_chart_content_desc,
+                  entries.get(0).series().metric().displayLabel(),
+                  labels.toString()));
+    }
     invalidate();
   }
 

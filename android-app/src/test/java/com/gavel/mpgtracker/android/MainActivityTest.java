@@ -82,14 +82,20 @@ public class MainActivityTest {
   }
 
   @Test
-  public void aboutMenuOpensDialogWithDiagnosticLogs() {
+  public void aboutMenuOpensDialogWithVersionInfo() {
     MainActivity activity =
         Robolectric.buildActivity(MainActivity.class).create().start().resume().get();
     assertTrue(activity.onOptionsItemSelected(new RoboMenuItem(R.id.menu_about)));
-    Dialog dialog = ShadowDialog.getLatestDialog();
-    assertNotNull(dialog);
+    androidx.appcompat.app.AlertDialog aboutDialog =
+        (androidx.appcompat.app.AlertDialog) ShadowDialog.getLatestDialog();
+    assertNotNull(aboutDialog);
     assertTrue(MPGTrackerApp.from(activity).logManager().readAll().contains("App started"));
-    dialog.dismiss();
+    aboutDialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL).performClick();
+    org.robolectric.shadows.ShadowLooper.idleMainLooper();
+    Dialog licensesDialog = ShadowDialog.getLatestDialog();
+    assertNotNull(licensesDialog);
+    assertTrue(containsText(licensesDialog.getWindow().getDecorView(), "Apache License"));
+    licensesDialog.dismiss();
   }
 
   @Test
@@ -137,6 +143,38 @@ public class MainActivityTest {
     assertEquals("", gal.getText().toString());
     gal.setText("12.345");
     assertEquals("12.345", gal.getText().toString());
+  }
+
+  @Test
+  public void logTabClearsAndReDerivesFuelAndPreservesEditOrderOnRotation() throws IOException {
+    MPGTrackerApp app = MPGTrackerApp.from(RuntimeEnvironment.getApplication());
+    app.vehicleService().addVehicle(VehicleDraft.ofNickname("Daily Civic"));
+
+    ActivityController<MainActivity> first =
+        Robolectric.buildActivity(MainActivity.class).create().start().resume();
+    MainActivity act1 = first.get();
+    View root1 = act1.findViewById(R.id.tab_container);
+    EditText gal1 = findEditTextByHint(root1, act1.getString(R.string.log_gallons_hint));
+    EditText ppg1 = findEditTextByHint(root1, act1.getString(R.string.log_ppg_hint));
+    EditText tot1 = findEditTextByHint(root1, act1.getString(R.string.log_total_hint));
+
+    ppg1.setText("3.459");
+    tot1.setText("34.59");
+    assertEquals("10.000", gal1.getText().toString());
+    ppg1.setText("");
+    gal1.setText("12.000");
+    assertEquals("34.59", tot1.getText().toString());
+    assertEquals("2.883", ppg1.getText().toString());
+
+    Bundle saved = new Bundle();
+    first.saveInstanceState(saved).pause().stop().destroy();
+    MainActivity act2 =
+        Robolectric.buildActivity(MainActivity.class).create(saved).start().resume().get();
+    View root2 = act2.findViewById(R.id.tab_container);
+    EditText gal2 = findEditTextByHint(root2, act2.getString(R.string.log_gallons_hint));
+    EditText ppg2 = findEditTextByHint(root2, act2.getString(R.string.log_ppg_hint));
+    gal2.setText("10.000");
+    assertEquals("3.459", ppg2.getText().toString());
   }
 
   @Test

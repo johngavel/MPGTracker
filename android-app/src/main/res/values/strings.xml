@@ -7,7 +7,7 @@
   <string name="tab_history">History</string>
   <string name="tab_trends">Trends</string>
   <string name="tab_settings">Settings</string>
-  <string name="menu_about">About &amp; Logs</string>
+  <string name="menu_about">About</string>
 
   <string name="vehicle_add_title">Add Vehicle</string>
   <string name="vehicle_edit_title">Edit Vehicle</string>
@@ -42,6 +42,7 @@
   <string name="log_more_details_show">More details ▾</string>
   <string name="log_more_details_hide">Hide details ▴</string>
   <string name="log_date_hint">Date</string>
+  <string name="log_date_content_desc">Fill-up date, %1$s. Tap to choose date.</string>
   <string name="log_grade_label">Fuel Grade</string>
   <string name="log_station_hint">Station (optional)</string>
   <string name="log_notes_hint">Notes (optional)</string>
@@ -62,6 +63,7 @@
   <string name="dashboard_best_worst_label">Best / Worst MPG</string>
   <string name="dashboard_cost_mile_label">Avg Cost / Mile</string>
   <string name="dashboard_cost_mile_value">%1$s/mi</string>
+  <string name="dashboard_delta_vs_avg">%1$s MPG vs avg</string>
   <string name="dashboard_avg_ppg_label">Avg Price / Gal</string>
   <plurals name="dashboard_totals_body">
     <item quantity="one">%1$d fill-up · %2$s mi · %3$s gal · %4$s total</item>
@@ -82,6 +84,7 @@
   <string name="trends_empty_subtitle">Log at least 2 tracked fill-ups to view MPG and fuel cost trends.</string>
   <string name="trends_summary">Min: %1$s · Avg: %2$s · Max: %3$s</string>
   <string name="trends_legend_item">● %1$s · Avg %2$s (%3$s–%4$s)</string>
+  <string name="trends_chart_content_desc">%1$s trend chart for %2$s</string>
 
   <string name="settings_vehicles_heading">Vehicles</string>
   <string name="settings_add_vehicle_cta">+ Add Vehicle</string>
@@ -102,12 +105,14 @@
   <string name="settings_theme_light">Light</string>
   <string name="settings_theme_dark">Dark</string>
   <string name="settings_keep_screen_on">Keep screen awake while open</string>
-  <string name="settings_about_cta">About &amp; Diagnostic Logs</string>
+  <string name="settings_about_cta">About</string>
 
   <string name="action_save">Save</string>
   <string name="action_cancel">Cancel</string>
   <string name="action_delete">Delete</string>
   <string name="action_edit">Edit</string>
-  <string name="about_body">Version: %1$s\nLicense: MIT\n\nRecent Diagnostic Logs:\n%2$s</string>
+  <string name="about_body">Version: %1$s\nLicense: MIT</string>
+  <string name="about_licenses_cta">Open-Source Licenses</string>
+  <string name="about_licenses_title">Open-Source Licenses</string>
   <string name="about_close">Close</string>
 </resources>

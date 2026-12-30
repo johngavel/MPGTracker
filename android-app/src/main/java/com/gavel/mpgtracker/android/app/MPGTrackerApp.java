@@ -38,7 +38,7 @@ public final class MPGTrackerApp extends Application {
     this.vehicleService = new VehicleService(repository, clock);
     this.fillUpService = new FillUpService(repository, clock);
     this.csvTransferService = new CsvTransferService(repository, clock);
-    this.logManager = new DiagnosticLogManager(AndroidPaths.logFile(this));
+    this.logManager = new DiagnosticLogManager(AndroidPaths.logFile(this), clock);
     this.settings = loadSettingsSafe();
     applyThemeMode(settings.themeMode());
     logManager.log("INFO", "App started v" + BuildInfo.version());

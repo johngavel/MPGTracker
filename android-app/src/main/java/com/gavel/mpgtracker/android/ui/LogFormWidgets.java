@@ -67,7 +67,9 @@ final class LogFormWidgets {
     et.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_calendar, 0);
     et.setCompoundDrawablePadding(UiHelper.dp(context, GAP_DP));
     LocalDate start = initialDate == null ? LocalDate.now() : initialDate;
-    et.setText(formatDisplayDate(start));
+    String formatted = formatDisplayDate(start);
+    et.setText(formatted);
+    et.setContentDescription(context.getString(R.string.log_date_content_desc, formatted));
     et.setOnClickListener(v -> showDatePicker(context, et, start));
     return et;
   }
@@ -92,8 +94,12 @@ final class LogFormWidgets {
     LocalDate current = parseDateOrFallback(textOf(target), fallbackDate);
     new DatePickerDialog(
             context,
-            (view, year, month, dayOfMonth) ->
-                target.setText(formatDisplayDate(LocalDate.of(year, month + 1, dayOfMonth))),
+            (view, year, month, dayOfMonth) -> {
+              String formatted = formatDisplayDate(LocalDate.of(year, month + 1, dayOfMonth));
+              target.setText(formatted);
+              target.setContentDescription(
+                  context.getString(R.string.log_date_content_desc, formatted));
+            },
             current.getYear(),
             current.getMonthValue() - 1,
             current.getDayOfMonth())
@@ -253,6 +259,7 @@ final class LogFormWidgets {
         new MaterialButton(
             context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
     btn.setText(textRes);
+    btn.setTextColor(ContextCompat.getColor(context, R.color.accent_text));
     btn.setOnClickListener(v -> onClick.run());
     return btn;
   }

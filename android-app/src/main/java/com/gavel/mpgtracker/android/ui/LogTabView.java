@@ -61,8 +61,7 @@ public final class LogTabView {
 
   private boolean updatingCost;
   private boolean moreExpanded;
-  private int lastEditedField = -1;
-  private int secondLastEditedField = -1;
+  private final int[] fuelEditOrder = {-1, -1};
   private Vehicle activeVehicle;
   private BigDecimal previousOdometer;
 
@@ -123,7 +122,7 @@ public final class LogTabView {
    * @param outState activity state bundle
    */
   public void saveState(Bundle outState) {
-    LogFormState.save(outState, inputs, moreExpanded);
+    LogFormState.save(outState, inputs, moreExpanded, fuelEditOrder);
   }
 
   /**
@@ -137,7 +136,7 @@ public final class LogTabView {
     }
     updatingCost = true;
     try {
-      if (LogFormState.restore(state, inputs) != moreExpanded) {
+      if (LogFormState.restore(state, inputs, fuelEditOrder) != moreExpanded) {
         toggleMore();
       }
     } finally {
@@ -290,8 +289,8 @@ public final class LogTabView {
     runCostSync(
         () ->
             LogFormWidgets.normalizePpgField(
-                lastEditedField,
-                secondLastEditedField,
+                fuelEditOrder[0],
+                fuelEditOrder[1],
                 inputs.gallons(),
                 inputs.ppg(),
                 inputs.total()));
@@ -302,18 +301,10 @@ public final class LogTabView {
       return;
     }
     statusBanner.setVisibility(View.GONE);
-    if (lastEditedField != field) {
-      secondLastEditedField = lastEditedField;
-      lastEditedField = field;
-    }
     runCostSync(
         () ->
-            LogFormWidgets.deriveThirdFuelField(
-                lastEditedField,
-                secondLastEditedField,
-                inputs.gallons(),
-                inputs.ppg(),
-                inputs.total()));
+            LogFormState.onFuelFieldEdited(
+                field, fuelEditOrder, inputs.gallons(), inputs.ppg(), inputs.total()));
     updateLivePreview();
   }
 
@@ -345,7 +336,7 @@ public final class LogTabView {
       onDataMutated.run();
     } catch (IllegalArgumentException | IOException ex) {
       statusBanner.setVisibility(View.VISIBLE);
-      statusBanner.setTextColor(ContextCompat.getColor(context, R.color.text_primary));
+      statusBanner.setTextColor(ContextCompat.getColor(context, R.color.danger_fg));
       statusBanner.setText(ex.getMessage());
     }
   }
@@ -359,7 +350,8 @@ public final class LogTabView {
             LogFormState.buildDraft(inputs, activeVehicle.id(), false), previousOdometer);
     previewBanner.setText(
         LogFormWidgets.formatPreview(context, estimate, LogFormState.hasAnyCoreInput(inputs)));
-    int colorRes = estimate.valid() && !estimate.baseline() ? R.color.accent : R.color.text_muted;
+    int colorRes =
+        estimate.valid() && !estimate.baseline() ? R.color.accent_text : R.color.text_muted;
     previewBanner.setTextColor(ContextCompat.getColor(context, colorRes));
   }
 
@@ -381,8 +373,8 @@ public final class LogTabView {
   private void resetForm() {
     updatingCost = true;
     LogFormState.reset(inputs, app.today());
-    lastEditedField = -1;
-    secondLastEditedField = -1;
+    fuelEditOrder[0] = -1;
+    fuelEditOrder[1] = -1;
     updatingCost = false;
     moreExpanded = false;
     moreDetailsPanel.setVisibility(View.GONE);

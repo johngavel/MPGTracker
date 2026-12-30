@@ -38,6 +38,8 @@ final class LogFormState {
   private static final String KEY_ODO = "log_odo";
   private static final String KEY_MORE = "log_more";
   private static final String KEY_GRADE = "log_grade";
+  private static final String KEY_LAST_FUEL = "log_last_fuel";
+  private static final String KEY_SECOND_FUEL = "log_second_fuel";
 
   private LogFormState() {}
 
@@ -83,7 +85,7 @@ final class LogFormState {
         LogFormWidgets.createGradeSpinner(context));
   }
 
-  static void save(Bundle outState, Inputs f, boolean moreExpanded) {
+  static void save(Bundle outState, Inputs f, boolean moreExpanded, int[] fuelEditOrder) {
     outState.putString(KEY_DIST, LogFormWidgets.textOf(f.distance));
     outState.putString(KEY_DATE, LogFormWidgets.textOf(f.date));
     outState.putString(KEY_GAL, LogFormWidgets.textOf(f.gallons));
@@ -94,9 +96,11 @@ final class LogFormState {
     outState.putBoolean(KEY_ODO, f.odoRadio.isChecked());
     outState.putBoolean(KEY_MORE, moreExpanded);
     outState.putInt(KEY_GRADE, f.grade.getSelectedItemPosition());
+    outState.putInt(KEY_LAST_FUEL, fuelEditOrder[0]);
+    outState.putInt(KEY_SECOND_FUEL, fuelEditOrder[1]);
   }
 
-  static boolean restore(Bundle state, Inputs f) {
+  static boolean restore(Bundle state, Inputs f, int[] fuelEditOrder) {
     (state.getBoolean(KEY_ODO, false) ? f.odoRadio : f.tripRadio).setChecked(true);
     f.distance.setText(state.getString(KEY_DIST, ""));
     String savedDate = state.getString(KEY_DATE, "");
@@ -109,7 +113,30 @@ final class LogFormState {
     f.station.setText(state.getString(KEY_STN, ""));
     f.notes.setText(state.getString(KEY_NOTE, ""));
     f.grade.setSelection(state.getInt(KEY_GRADE, 0));
+    fuelEditOrder[0] = state.getInt(KEY_LAST_FUEL, -1);
+    fuelEditOrder[1] = state.getInt(KEY_SECOND_FUEL, -1);
     return state.getBoolean(KEY_MORE, false);
+  }
+
+  static void onFuelFieldEdited(
+      int field, int[] editOrder, EditText gallons, EditText ppg, EditText total) {
+    EditText target = field == 0 ? gallons : field == 1 ? ppg : total;
+    if (!LogFormWidgets.textOf(target).isEmpty()) {
+      if (editOrder[0] != field) {
+        editOrder[1] = editOrder[0];
+        editOrder[0] = field;
+      }
+      LogFormWidgets.deriveThirdFuelField(editOrder[0], editOrder[1], gallons, ppg, total);
+      return;
+    }
+    if (editOrder[0] != field && editOrder[1] != field) {
+      return;
+    }
+    LogFormWidgets.deriveThirdFuelField(editOrder[0], editOrder[1], gallons, ppg, total);
+    if (editOrder[0] == field) {
+      editOrder[0] = editOrder[1];
+    }
+    editOrder[1] = -1;
   }
 
   static FillUpDraft buildDraft(Inputs f, String vehicleId, boolean includeOptional) {

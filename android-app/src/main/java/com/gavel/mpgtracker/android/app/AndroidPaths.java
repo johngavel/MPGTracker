@@ -17,10 +17,22 @@ public final class AndroidPaths {
 
   private AndroidPaths() {}
 
+  /**
+   * Returns the app-private directory for persisted JSON stores.
+   *
+   * @param context Android context
+   * @return data directory path
+   */
   public static Path dataDir(Context context) {
     return context.getFilesDir().toPath().resolve(DATA_DIR_NAME);
   }
 
+  /**
+   * Returns the rotating diagnostic log file path.
+   *
+   * @param context Android context
+   * @return log file path
+   */
   public static Path logFile(Context context) {
     return dataDir(context).resolve(LOGS_DIR_NAME).resolve(LOG_FILE_NAME);
   }

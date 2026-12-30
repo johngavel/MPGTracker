@@ -19,7 +19,7 @@ Manual acceptance checklist executed on a physical Android device during **Phase
 - [ ] Install signed APK via USB (`adb install -r dist/mpgtracker-android.apk`) or download from GitHub Releases.
 - [ ] Cold-launch **MPG Tracker** and verify it opens directly on the **Log** tab (and shows the inline quick-create vehicle prompt when no vehicles exist).
 - [ ] Verify adaptive launcher icon, Light/Dark/System themes, `@color/accent` styling, and `≥ 48dp` touch targets across all 5 tabs (**Log**, **Dashboard**, **History**, **Trends**, **Settings**).
-- [ ] Open **About & Logs** and verify `v<appVersion>+<buildNumber>`, MIT License, and rotating diagnostic log entries (`logs/mpgtracker.log`).
+- [ ] Open **About** and verify `v<appVersion>+<buildNumber>`, MIT License, and the **Open-Source Licenses** viewer.
 - [ ] Rotate the device between **portrait and landscape** on Log (with in-progress inputs) and non-Log tabs (including **Trends** filters) and confirm the current tab, draft inputs, and filter state survive configuration changes; force-close and relaunch to confirm cold launch returns to **Log** with the remembered active vehicle and distance mode.
 - [ ] Toggle **Keep screen awake** and verify display wake-lock behavior.
 

@@ -118,11 +118,12 @@ public final class DashboardTabView {
     hero.setText(
         context.getString(R.string.history_mpg_badge, UiHelper.formatMpg(stats.lastMpg())));
     hero.setTextSize(HERO_VALUE_SP);
-    hero.setTextColor(ContextCompat.getColor(context, R.color.accent));
+    hero.setTextColor(ContextCompat.getColor(context, R.color.accent_text));
     hero.setTypeface(hero.getTypeface(), Typeface.BOLD);
     card.addView(hero);
 
-    String delta = UiHelper.formatDisplayedMpgDelta(stats.lastMpg(), stats.overallAverageMpg());
+    String delta =
+        UiHelper.formatDisplayedMpgDelta(context, stats.lastMpg(), stats.overallAverageMpg());
     if (!delta.isEmpty()) {
       card.addView(UiHelper.createMuted(context, delta));
     }

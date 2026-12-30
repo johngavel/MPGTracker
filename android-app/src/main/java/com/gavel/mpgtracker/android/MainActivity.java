@@ -229,7 +229,11 @@ public class MainActivity extends AppCompatActivity {
       }
       String[] labels = new String[all.size()];
       for (int i = 0; i < all.size(); i++) {
-        labels[i] = all.get(i).nickname();
+        Vehicle v = all.get(i);
+        labels[i] =
+            v.archived()
+                ? v.nickname() + " (" + getString(R.string.vehicle_archived_badge) + ")"
+                : v.nickname();
       }
       new MaterialAlertDialogBuilder(this)
           .setTitle(R.string.settings_export_pick_title)
@@ -320,17 +324,18 @@ public class MainActivity extends AppCompatActivity {
 
   private String readUtf8(Uri uri) throws IOException {
     try (InputStream in = getContentResolver().openInputStream(uri)) {
-      if (in == null) {
-        return "";
-      }
-      ByteArrayOutputStream out = new ByteArrayOutputStream();
-      byte[] buf = new byte[IO_BUFFER_SIZE];
-      int n;
-      while ((n = in.read(buf)) >= 0) {
-        out.write(buf, 0, n);
-      }
-      return out.toString(StandardCharsets.UTF_8.name());
+      return in == null ? "" : readStreamUtf8(in);
     }
+  }
+
+  private String readStreamUtf8(InputStream in) throws IOException {
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    byte[] buf = new byte[IO_BUFFER_SIZE];
+    int n;
+    while ((n = in.read(buf)) >= 0) {
+      out.write(buf, 0, n);
+    }
+    return out.toString(StandardCharsets.UTF_8.name());
   }
 
   private int findNavIndex(int menuId) {
@@ -351,10 +356,26 @@ public class MainActivity extends AppCompatActivity {
   }
 
   private void showAboutDialog() {
-    String body = getString(R.string.about_body, BuildInfo.version(), app.logManager().readAll());
+    String body = getString(R.string.about_body, BuildInfo.version());
     new MaterialAlertDialogBuilder(this)
         .setTitle(R.string.app_name)
         .setMessage(body)
+        .setNeutralButton(R.string.about_licenses_cta, (d, w) -> showLicensesDialog())
+        .setPositiveButton(R.string.about_close, null)
+        .show();
+  }
+
+  private void showLicensesDialog() {
+    String text;
+    try (InputStream in = getAssets().open("third_party_licenses.txt")) {
+      text = readStreamUtf8(in);
+    } catch (IOException ex) {
+      app.logManager().log("ERROR", "Failed reading licenses asset: " + ex.getMessage());
+      text = ex.getMessage();
+    }
+    new MaterialAlertDialogBuilder(this)
+        .setTitle(R.string.about_licenses_title)
+        .setMessage(text)
         .setPositiveButton(R.string.about_close, null)
         .show();
   }

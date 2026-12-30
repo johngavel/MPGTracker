@@ -54,6 +54,16 @@ Local tracker for bugs, regressions, and UI/UX issues found during development, 
 | **BUG-030** | Verified | Medium | Trends | Dark-mode Trends series 0 uses `@color/accent` (`#4682B4`, `3.55:1` contrast against dark `card_bg` `#26292E`, failing WCAG AA 4.5:1 for 12sp legend text) instead of a DayNight `chart_series_0`; trailing `rightMargin` misaligns metric/window button rows with chart card | `v0.1.0-rc.2` | `v0.1.0-rc.3` |
 | **BUG-031** | Verified | Low | Dashboard | Dashboard hero MPG (`34.9 MPG`) lacks a "Last Fill-Up" label above it, and `Avg Cost / Mile` displays `$0.10` without the `/mi` unit specified in `REQ-2.3.4` | `v0.1.0-rc.2` | `v0.1.0-rc.3` |
 | **BUG-032** | Verified | Low | Settings | Settings vehicle list uses regular 14sp nicknames weaker than the bold uppercase `EDIT / ARCHIVE / DELETE` buttons below, indents action buttons via `borderlessButtonStyle`, lacks destructive styling for `DELETE`, and lacks dividers between vehicles | `v0.1.0-rc.2` | `v0.1.0-rc.3` |
+| **BUG-033** | Verified | Low | Requirements / Spec | Minor spec/tracker omissions (`REQUIREMENTS.md` omits locked `DistanceMode` on edit & 1-decimal Dashboard delta/baseline card; `TODO.md` still cites `settings.json`, "active vehicle switcher", and `v0.1.0-rc.2`) | `v0.1.0-rc.3` | `v0.1.0-rc.4` |
+| **BUG-034** | Verified | Low | Design / Architecture | `docs/DESIGN.md` omits `chart_series_0`, `danger_fg`, and `FillUpService.odometerPrecedingDate` | `v0.1.0-rc.3` | `v0.1.0-rc.4` |
+| **BUG-035** | Verified | High | Log | Clearing one of two entered fuel fields and then typing into the 3rd field wipes out the remaining valid fuel input instead of deriving the cleared field | `v0.1.0-rc.3` | `v0.1.0-rc.4` |
+| **BUG-036** | Verified | Medium | Log | Screen rotation does not preserve `lastEditedField` / `secondLastEditedField` in `LogTabView`, leaving `Total $` stale if the user edits a fuel field after rotating | `v0.1.0-rc.3` | `v0.1.0-rc.4` |
+| **BUG-037** | Verified | Medium | Core / Persistence | `FillUpService.previewFillUp(FillUpDraft)` still uses `latestOdometerForVehicle` instead of `odometerPrecedingDate(vehicleId, draft.date())` | `v0.1.0-rc.3` | `v0.1.0-rc.4` |
+| **BUG-038** | Verified | Low | Log | `LogTabView` validation errors render in neutral `text_primary` instead of `danger_fg`; `DiagnosticLogManager` calls `Instant.now()` directly instead of using injected `Clock` | `v0.1.0-rc.3` | `v0.1.0-rc.4` |
+| **BUG-039** | Verified | Low | Settings | Export Vehicle CSV picker omits `(Archived)` badge on archived vehicles; `UiHelper.formatDisplayedMpgDelta` hardcodes `" MPG vs avg"` instead of a string resource | `v0.1.0-rc.3` | `v0.1.0-rc.4` |
+| **BUG-040** | Verified | Medium | Trends | Dark-mode text-on-card `@color/accent` (`#4682B4`, `3.55:1` on `#26292E`) fails WCAG AA `4.5:1` on `More details`, active `Est. MPG`, Settings `EDIT`/`ARCHIVE`, and outlined CSV buttons; `UiMockupTest` omits Dark-mode captures for Dashboard, History, and Settings | `v0.1.0-rc.3` | `v0.1.0-rc.4` |
+| **BUG-041** | Verified | Low | Trends | Custom Canvas `TrendChartView` has no TalkBack `contentDescription`, and populated Date picker field lacks an accessibility hint indicating tap opens a calendar | `v0.1.0-rc.3` | `v0.1.0-rc.4` |
+| **BUG-042** | Verified | Medium | Settings | Missing `THIRD_PARTY_LICENSES.md` and in-app Open-Source Licenses viewer in About for bundled Apache 2.0 libraries (Gson, AndroidX AppCompat, Material Components) | `v0.1.0-rc.3` | `v0.1.0-rc.4` |
 
 ---
 
@@ -64,6 +74,46 @@ Local tracker for bugs, regressions, and UI/UX issues found during development, 
 ---
 
 ## Resolved Issues
+
+### BUG-042 — Add `THIRD_PARTY_LICENSES.md` and an offline Open-Source Licenses viewer in About
+- **Status:** Verified | **Severity:** Medium | **Area:** Settings | **Fixed In:** `v0.1.0-rc.4`
+- **Resolution:** Added `THIRD_PARTY_LICENSES.md` (linked from `README.md`) and bundled `assets/third_party_licenses.txt` with Gson 2.15.0, AndroidX AppCompat 1.8.0, Material Components 1.14.0, and full Apache License 2.0 text, wired to `MainActivity.showLicensesDialog()` from the **About** dialog and verified in `MainActivityTest`.
+
+### BUG-033 — Minor spec and backlog omissions in `REQUIREMENTS.md` and `TODO.md`
+- **Status:** Verified | **Severity:** Low | **Area:** Requirements / Spec | **Fixed In:** `v0.1.0-rc.4`
+- **Resolution:** Updated `REQUIREMENTS.md` (`REQ-2.3.1`, `REQ-2.4.1`, `REQ-2.5.1`, `REQ-2.6.1`) and synced `TODO.md` (`app-settings.json`, inline vehicle buttons, `v0.1.0-rc.3`).
+
+### BUG-034 — `docs/DESIGN.md` omits `chart_series_0`, `danger_fg`, and `odometerPrecedingDate`
+- **Status:** Verified | **Severity:** Low | **Area:** Design / Architecture | **Fixed In:** `v0.1.0-rc.4`
+- **Resolution:** Added `odometerPrecedingDate`, `@color/accent_text`, `@color/danger_fg`, and `@color/chart_series_0`..`5` to `docs/DESIGN.md`.
+
+### BUG-035 — Clearing one fuel field and editing the 3rd wipes the remaining valid input
+- **Status:** Verified | **Severity:** High | **Area:** Log | **Fixed In:** `v0.1.0-rc.4`
+- **Resolution:** Added `LogFormState.onFuelFieldEdited` shared across `LogTabView` and `EditFillUpDialog` so clearing a fuel field clears its slot in `editOrder` without erasing the remaining non-empty input, verified in `MainActivityTest`.
+
+### BUG-036 — Screen rotation does not preserve fuel edit-order tracking in `LogTabView`
+- **Status:** Verified | **Severity:** Medium | **Area:** Log | **Fixed In:** `v0.1.0-rc.4`
+- **Resolution:** Saved and restored `fuelEditOrder` in `LogFormState` across configuration changes, verified in `MainActivityTest.logTabClearsAndReDerivesFuelAndPreservesEditOrderOnRotation`.
+
+### BUG-037 — `FillUpService.previewFillUp` still uses `latestOdometerForVehicle`
+- **Status:** Verified | **Severity:** Medium | **Area:** Core / Persistence | **Fixed In:** `v0.1.0-rc.4`
+- **Resolution:** Updated `FillUpService.previewFillUp` to call `odometerPrecedingDate(draft.vehicleId(), draft.date())`, verified in `FillUpServiceTest`.
+
+### BUG-038 — `LogTabView` validation error color, `DiagnosticLogManager` clock, and About dialog
+- **Status:** Verified | **Severity:** Low | **Area:** Log | **Fixed In:** `v0.1.0-rc.4`
+- **Resolution:** Colored `LogTabView` validation errors with `@color/danger_fg`, injected `Clock` into `DiagnosticLogManager`, and removed diagnostic logs from the user-facing **About** dialog.
+
+### BUG-039 — Export Vehicle CSV picker `(Archived)` badge & hardcoded delta string
+- **Status:** Verified | **Severity:** Low | **Area:** Settings | **Fixed In:** `v0.1.0-rc.4`
+- **Resolution:** Badged archived vehicles with `(Archived)` in `MainActivity.launchExport` and localized `dashboard_delta_vs_avg` in `UiHelper.formatDisplayedMpgDelta`.
+
+### BUG-040 — Dark-mode text-on-card `@color/accent` contrast (`3.55:1`) & missing Dark mockups
+- **Status:** Verified | **Severity:** Medium | **Area:** Trends | **Fixed In:** `v0.1.0-rc.4`
+- **Resolution:** Added DayNight `@color/accent_text` (`#4682B4` light / `#60A5FA` dark) for text-on-card controls while keeping `#4682B4` on filled buttons, and expanded `UiMockupTest` to capture Dark-mode mockups for all 5 tabs.
+
+### BUG-041 — Missing TalkBack `contentDescription` on `TrendChartView` and Date picker
+- **Status:** Verified | **Severity:** Low | **Area:** Trends | **Fixed In:** `v0.1.0-rc.4`
+- **Resolution:** Added localized `contentDescription` updates to `TrendChartView.setSeriesEntries` and `LogFormWidgets.createDatePickerField` / `showDatePicker`.
 
 ### BUG-021 — Stale workflow descriptions in `docs/TEST_PLAN.md` and `README.md`
 - **Status:** Verified | **Severity:** Medium | **Area:** Requirements / Spec | **Fixed In:** `v0.1.0-rc.3`

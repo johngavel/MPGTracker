@@ -11,7 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
 
@@ -24,11 +24,25 @@ public final class DiagnosticLogManager {
   private static final String TRUNCATED_HEADER = "...(earlier log lines truncated)...\n";
 
   private final Path logFile;
+  private final Clock clock;
 
-  public DiagnosticLogManager(Path logFile) {
+  /**
+   * Creates a rotating diagnostic log manager.
+   *
+   * @param logFile target log file path
+   * @param clock injectable clock for log timestamps
+   */
+  public DiagnosticLogManager(Path logFile, Clock clock) {
     this.logFile = Objects.requireNonNull(logFile, "logFile");
+    this.clock = Objects.requireNonNull(clock, "clock");
   }
 
+  /**
+   * Appends a timestamped diagnostic log entry, rotating files when the active log reaches 1 MB.
+   *
+   * @param level log severity label
+   * @param message log message text
+   */
   public synchronized void log(String level, String message) {
     try {
       Path parent = logFile.getParent();
@@ -38,7 +52,7 @@ public final class DiagnosticLogManager {
       if (Files.exists(logFile) && Files.size(logFile) >= MAX_BYTES) {
         rotate();
       }
-      String line = Instant.now() + " [" + level + "] " + message + '\n';
+      String line = clock.instant() + " [" + level + "] " + message + '\n';
       byte[] bytes = line.getBytes(StandardCharsets.UTF_8);
       Files.write(logFile, bytes, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     } catch (IOException ex) {
@@ -46,6 +60,11 @@ public final class DiagnosticLogManager {
     }
   }
 
+  /**
+   * Reads all retained diagnostic log files in chronological order.
+   *
+   * @return combined log text
+   */
   public synchronized String readAll() {
     List<Path> files =
         List.of(

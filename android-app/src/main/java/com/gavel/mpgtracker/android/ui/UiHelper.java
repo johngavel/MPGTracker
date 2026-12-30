@@ -106,11 +106,13 @@ public final class UiHelper {
    * Formats a signed MPG delta computed from the displayed 1-decimal MPG values (e.g., {@code "+0.9
    * MPG vs avg"} or {@code "-0.9 MPG vs avg"}).
    *
+   * @param context Android context for localized unit string
    * @param lastMpg nullable last fill-up MPG
    * @param overallMpg nullable overall average MPG
    * @return formatted delta string
    */
-  public static String formatDisplayedMpgDelta(BigDecimal lastMpg, BigDecimal overallMpg) {
+  public static String formatDisplayedMpgDelta(
+      Context context, BigDecimal lastMpg, BigDecimal overallMpg) {
     if (lastMpg == null || overallMpg == null) {
       return "";
     }
@@ -120,7 +122,7 @@ public final class UiHelper {
         overallMpg.setScale(AppConstants.MPG_DISPLAY_SCALE, AppConstants.ROUNDING);
     BigDecimal diff = lastDisplay.subtract(overallDisplay);
     String prefix = diff.compareTo(BigDecimal.ZERO) > 0 ? "+" : "";
-    return prefix + diff.toPlainString() + " MPG vs avg";
+    return context.getString(R.string.dashboard_delta_vs_avg, prefix + diff.toPlainString());
   }
 
   /**

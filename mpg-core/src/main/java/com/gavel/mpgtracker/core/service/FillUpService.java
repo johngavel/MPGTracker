@@ -176,7 +176,7 @@ public final class FillUpService {
     if (draft == null || draft.vehicleId() == null || draft.vehicleId().isBlank()) {
       return FillUpEstimate.invalid("Select a vehicle");
     }
-    BigDecimal previousOdometer = latestOdometerForVehicle(draft.vehicleId());
+    BigDecimal previousOdometer = odometerPrecedingDate(draft.vehicleId(), draft.date());
     return MpgCalculator.previewEstimate(draft, previousOdometer);
   }
 

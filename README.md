@@ -33,7 +33,7 @@ Download the signed `mpgtracker-android.apk` asset directly on your Android devi
 - **Multi-Vehicle Dashboard (`Dashboard` tab):** Displays a dedicated summary card for every active vehicle showing **Last MPG** (+ delta vs. average), **Overall Average** & **Recent (Last 5)** weighted MPG, **Best / Worst MPG**, **Avg Cost / Mile**, **Avg Price / Gal**, and total fill-ups, miles, gallons, and spend.
 - **Sectioned Fill-Up History (`History` tab):** Direct vehicle nickname buttons above reverse-chronological Month/Year grouped fill-ups with tap-to-edit, delete confirmation, and automatic MPG recomputation.
 - **Offline Multi-Vehicle Trends (`Trends` tab):** Custom native Canvas chart overlaying all vehicles in distinct colors on a shared date timeline (with color-coded legend) when **All** is selected, or focusing on a single vehicle with a dashed average reference line—filterable by **MPG / `$/gal` / `$/mi`** and **Last 10 / Last 25 / This Year / All Time**.
-- **Vehicle Management & Offline CSV (`Settings` tab):** Add, edit, archive/unarchive, and safely delete vehicles (with fill-up count confirmation), export/import RFC 4180 UTF-8 CSV via Android Storage Access Framework (SAF) with idempotent deduplication, switch **System / Light / Dark** theme, toggle wake lock, and view rotating local diagnostic logs.
+- **Vehicle Management & Offline CSV (`Settings` tab):** Add, edit, archive/unarchive, and safely delete vehicles (with fill-up count confirmation), export/import RFC 4180 UTF-8 CSV via Android Storage Access Framework (SAF) with idempotent deduplication, switch **System / Light / Dark** theme, toggle wake lock, and view app version, MIT license, and **Open-Source Licenses** in **About**.
 
 ## Core Architecture & Quality Gates
 
@@ -71,4 +71,4 @@ Outputs are written to `dist/mpgtracker-android.apk`, `build/docs/javadoc/index.
 
 ## License
 
-Licensed under the [MIT License](LICENSE).
+Licensed under the [MIT License](LICENSE). Third-party runtime library attributions are documented in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

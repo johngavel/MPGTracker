@@ -120,7 +120,10 @@ public class UiMockupTest {
       int backgroundColor = ContextCompat.getColor(activity, R.color.canvas_bg);
 
       captureTab(nav, R.id.nav_log, contentRoot, backgroundColor, "tab_log_dark.png");
+      captureTab(nav, R.id.nav_dashboard, contentRoot, backgroundColor, "tab_dashboard_dark.png");
+      captureTab(nav, R.id.nav_history, contentRoot, backgroundColor, "tab_history_dark.png");
       captureTab(nav, R.id.nav_trends, contentRoot, backgroundColor, "tab_trends_dark.png");
+      captureTab(nav, R.id.nav_settings, contentRoot, backgroundColor, "tab_settings_dark.png");
     } finally {
       controller.pause().stop().destroy();
     }

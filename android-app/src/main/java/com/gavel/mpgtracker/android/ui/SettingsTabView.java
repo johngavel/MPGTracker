@@ -44,7 +44,7 @@ public final class SettingsTabView {
     /** Called when theme, wake lock, or vehicle list changes. */
     void onStateChanged();
 
-    /** Opens the About &amp; Diagnostic Logs dialog. */
+    /** Opens the About dialog. */
     void onShowAbout();
 
     /** Launches SAF document creation to export the active vehicle's CSV. */
@@ -201,11 +201,11 @@ public final class SettingsTabView {
 
     LinearLayout actions = new LinearLayout(context);
     actions.setOrientation(LinearLayout.HORIZONTAL);
-    actions.addView(textBtn(R.string.action_edit, R.color.accent, () -> editVehicle(vehicle)));
+    actions.addView(textBtn(R.string.action_edit, R.color.accent_text, () -> editVehicle(vehicle)));
     actions.addView(
         textBtn(
             vehicle.archived() ? R.string.vehicle_unarchive : R.string.vehicle_archive,
-            R.color.accent,
+            R.color.accent_text,
             () -> toggleArchive(vehicle)));
     actions.addView(
         textBtn(R.string.action_delete, R.color.danger_fg, () -> confirmDeleteVehicle(vehicle)));
@@ -324,6 +324,7 @@ public final class SettingsTabView {
         new MaterialButton(
             context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
     btn.setText(textRes);
+    btn.setTextColor(ContextCompat.getColor(context, R.color.accent_text));
     btn.setOnClickListener(v -> action.run());
     return btn;
   }

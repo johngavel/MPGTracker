@@ -13,6 +13,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.1.0-rc.4] — 2026-12-30
+
+### Fixed & Improved (`BUG-033` – `BUG-042`)
+- **Third-Party Licenses (`BUG-042`):** Added [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) (linked from `README.md`) and bundled `assets/third_party_licenses.txt` listing Google Gson `2.15.0`, AndroidX AppCompat `1.8.0`, Material Components `1.14.0`, and the full Apache License 2.0 text, accessible offline via **Open-Source Licenses** in the **About** dialog.
+- **Core, Log & Rotation (`BUG-035`, `BUG-036`, `BUG-037`):** Updated `FillUpService.previewFillUp` to use `odometerPrecedingDate`; fixed clearing one of two fuel inputs so the remaining input is preserved and re-derived cleanly (`LogFormState.onFuelFieldEdited`); preserved fuel edit order across screen rotations.
+- **Dark Mode, About & Accessibility (`BUG-038`, `BUG-039`, `BUG-040`, `BUG-041`):** Added DayNight `@color/accent_text` (`#60A5FA` in Dark mode) for WCAG AA text-on-card contrast while keeping `#4682B4` on filled buttons; colored Log validation errors with `@color/danger_fg`; removed diagnostic logs from the user-facing **About** dialog (while keeping `Clock`-injected internal logging); badged archived vehicles `(Archived)` in the **Export Vehicle CSV** picker; localized Dashboard delta strings; added TalkBack `contentDescription` on `TrendChartView` and Date picker; expanded `UiMockupTest` to capture Dark-mode mockups for all 5 tabs.
+- **Documentation & Versioning (`BUG-033`, `BUG-034`):** Synced `REQUIREMENTS.md`, `DESIGN.md`, `TRACEABILITY_MATRIX.md`, `TEST_PLAN.md`, `TODO.md`, `README.md`, and `BUGS.md`, and bumped `versionCode` to `4`.
+
+---
+
 ## [0.1.0-rc.3] — 2026-12-29
 
 ### Fixed & Improved (`BUG-021` – `BUG-032`)

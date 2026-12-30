@@ -10,7 +10,7 @@
 
 - **Module Boundary (ArchUnit):** `ModuleBoundaryTest.appCore_mustRemainPureJava_withoutUiOrAndroidDependencies()` guarantees `:mpg-core` has zero UI or Android imports.
 - **Static Analysis, Compiler Warnings & Lint:** `./ci.sh` enforces `codespell`, MIT copyright headers, Spotless `8.12.0`, Checkstyle `14.5.0`, PMD `7.8.0`, SpotBugs `6.5.15`, `-Xlint:deprecation` / `-Xlint:unchecked` / `-Werror`, `:android-app:lint` (`warningsAsErrors = true`), complete HTML Javadoc generation, and JaCoCo `0.8.14` coverage badge generation.
-- **Headless Visual Mockups:** `UiMockupTest` renders `1080×2400` PNG layout previews for all 5 tabs (plus expanded Log More details and Dark-mode Log & Trends) under `android-app/build/mockups/`.
+- **Headless Visual Mockups:** `UiMockupTest` renders `1080×2400` PNG layout previews for all 5 tabs in both Light and Dark themes (plus expanded Log More details) under `android-app/build/mockups/`.
 
 ---
 
@@ -29,7 +29,7 @@
 | **REQ-2.4.2 Offline MPG & Cost Trend Charts** | `§2.1`, `§2.2`, `§3.2` | `TrendWindow`, `TrendMetric`, `TrendSeries`, `TrendAnalytics`, `TrendsTabView`, `TrendChartView` | `MpgCalculatorTest` (window slicing & series stats), `UiMockupTest` (Light & Dark Canvas chart PNGs) | `§3.3` Trends Chart & Filters |
 | **REQ-2.5.1 Offline CSV Export (SAF)** | `§2.3`, `§3.2` | `CsvTransferService`, `CsvCodec`, `MainActivity` (SAF create document + vehicle picker), `SettingsTabView` | `CsvTransferServiceTest` (RFC 4180 quoting, single vs. all vehicles) | `§3.4` Offline CSV Export & Import |
 | **REQ-2.5.2 Offline CSV Import (SAF)** | `§2.3`, `§3.2` | `CsvTransferService`, `CsvCodec`, `CsvImportResult`, `MainActivity` (SAF open document + summary dialog) | `CsvTransferServiceTest` (round-trip, auto-vehicle creation, idempotent dedup, malformed dates & row errors) | `§3.4` Offline CSV Export & Import |
-| **REQ-2.6.1 Theme, Wake Lock & Diagnostic Logs** | `§1`, `§3.2`, `§3.3` | `AppSettings`, `ThemeMode`, `MPGTrackerApp`, `DiagnosticLogManager`, `SettingsTabView` | `MainActivityTest.aboutMenuOpensDialogWithDiagnosticLogs`, `UiMockupTest` | `§2` Theme, Wake Lock & Diagnostics |
+| **REQ-2.6.1 Theme, Wake Lock & About** | `§1`, `§3.2`, `§3.3` | `AppSettings`, `ThemeMode`, `MPGTrackerApp`, `DiagnosticLogManager`, `SettingsTabView`, `third_party_licenses.txt`, `THIRD_PARTY_LICENSES.md` | `MainActivityTest.aboutMenuOpensDialogWithVersionInfo`, `UiMockupTest` | `§2` Theme, Wake Lock & About |
 | **REQ-3.1 Reliability, Privacy & Persistence** | `§2.3` | `SchemaEnvelope`, `SchemaVersionException`, `JsonStore`, `LocalRepository`, `backup_rules.xml`, `data_extraction_rules.xml` | `JsonStoreAndServiceTest` (`.tmp`/`.bak` recovery, future schema rejection) | `§3.5` Airplane Mode & Process-Death Persistence |
 | **REQ-3.2 Code Quality, Testing, Javadoc & Accessibility** | `§4` | `BuildInfo`, `build.gradle`, `config/*`, `ci.sh`, `.github/workflows/ci.yml` | `BuildInfoTest`, `ModuleBoundaryTest`, `UiMockupTest`, `./ci.sh` | `§1` Prerequisites & Clean Build |
 | **REQ-3.3 Calculation Precision & Determinism** | `§2.2`, `§4` | `MpgCalculator` (`BigDecimal`, `RoundingMode.HALF_UP`), `Clock`-injected services | `MpgCalculatorTest`, `FillUpServiceTest`, `VehicleServiceTest` | `§3.2` Exact Rounding Spot Check |

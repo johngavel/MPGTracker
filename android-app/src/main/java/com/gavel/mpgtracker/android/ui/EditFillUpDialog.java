@@ -117,37 +117,25 @@ public final class EditFillUpDialog {
   private static void wireThreeWaySync(FormFields f) {
     int[] edited = {FIELD_GALLONS, FIELD_PPG};
     boolean[] busy = {false};
-    Runnable[] sync = new Runnable[1];
-    sync[0] =
-        () -> {
-          if (busy[0]) {
-            return;
-          }
-          busy[0] = true;
-          try {
-            LogFormWidgets.deriveThirdFuelField(edited[0], edited[1], f.gal, f.ppg, f.total);
-          } finally {
-            busy[0] = false;
-          }
-        };
-    attachFieldListener(f.gal, FIELD_GALLONS, edited, busy, sync[0]);
-    attachFieldListener(f.ppg, FIELD_PPG, edited, busy, sync[0]);
-    attachFieldListener(f.total, FIELD_TOTAL, edited, busy, sync[0]);
+    attachFieldListener(f.gal, FIELD_GALLONS, edited, busy, f);
+    attachFieldListener(f.ppg, FIELD_PPG, edited, busy, f);
+    attachFieldListener(f.total, FIELD_TOTAL, edited, busy, f);
   }
 
   private static void attachFieldListener(
-      EditText et, int fieldId, int[] edited, boolean[] busy, Runnable sync) {
+      EditText et, int fieldId, int[] edited, boolean[] busy, FormFields f) {
     et.addTextChangedListener(
         LogFormWidgets.afterChange(
             () -> {
               if (busy[0]) {
                 return;
               }
-              if (edited[0] != fieldId) {
-                edited[1] = edited[0];
-                edited[0] = fieldId;
+              busy[0] = true;
+              try {
+                LogFormState.onFuelFieldEdited(fieldId, edited, f.gal, f.ppg, f.total);
+              } finally {
+                busy[0] = false;
               }
-              sync.run();
             }));
   }
 
