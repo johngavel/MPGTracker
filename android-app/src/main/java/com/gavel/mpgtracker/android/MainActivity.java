@@ -17,12 +17,13 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import com.gavel.mpgtracker.R;
 import com.gavel.mpgtracker.android.app.MPGTrackerApp;
+import com.gavel.mpgtracker.android.ui.AboutDialogHelper;
 import com.gavel.mpgtracker.android.ui.DashboardTabView;
+import com.gavel.mpgtracker.android.ui.DialogLifecycleHelper;
 import com.gavel.mpgtracker.android.ui.HistoryTabView;
 import com.gavel.mpgtracker.android.ui.LogTabView;
 import com.gavel.mpgtracker.android.ui.SettingsTabView;
 import com.gavel.mpgtracker.android.ui.TrendsTabView;
-import com.gavel.mpgtracker.core.BuildInfo;
 import com.gavel.mpgtracker.core.model.CsvImportResult;
 import com.gavel.mpgtracker.core.model.Vehicle;
 import com.google.android.material.appbar.MaterialToolbar;
@@ -116,6 +117,12 @@ public class MainActivity extends AppCompatActivity {
     if (trendsTab != null) {
       trendsTab.saveState(outState);
     }
+  }
+
+  @Override
+  protected void onDestroy() {
+    DialogLifecycleHelper.dismissAll(this);
+    super.onDestroy();
   }
 
   @Override
@@ -235,10 +242,12 @@ public class MainActivity extends AppCompatActivity {
                 ? v.nickname() + " (" + getString(R.string.vehicle_archived_badge) + ")"
                 : v.nickname();
       }
-      new MaterialAlertDialogBuilder(this)
-          .setTitle(R.string.settings_export_pick_title)
-          .setItems(labels, (d, which) -> startSingleVehicleExport(all.get(which)))
-          .show();
+      DialogLifecycleHelper.showTracked(
+          this,
+          new MaterialAlertDialogBuilder(this)
+              .setTitle(R.string.settings_export_pick_title)
+              .setItems(labels, (d, which) -> startSingleVehicleExport(all.get(which)))
+              .create());
     } catch (IOException ex) {
       Toast.makeText(this, ex.getMessage(), Toast.LENGTH_LONG).show();
     }
@@ -309,11 +318,13 @@ public class MainActivity extends AppCompatActivity {
                       res.skippedDuplicates(),
                       res.createdVehicles())
               : String.join("\n", res.errors());
-      new MaterialAlertDialogBuilder(this)
-          .setTitle(R.string.settings_csv_import_title)
-          .setMessage(message)
-          .setPositiveButton(R.string.about_close, null)
-          .show();
+      DialogLifecycleHelper.showTracked(
+          this,
+          new MaterialAlertDialogBuilder(this)
+              .setTitle(R.string.settings_csv_import_title)
+              .setMessage(message)
+              .setPositiveButton(R.string.about_close, null)
+              .create());
       if (res.errors().isEmpty()) {
         onDataChanged();
       }
@@ -356,27 +367,6 @@ public class MainActivity extends AppCompatActivity {
   }
 
   private void showAboutDialog() {
-    String body = getString(R.string.about_body, BuildInfo.version());
-    new MaterialAlertDialogBuilder(this)
-        .setTitle(R.string.app_name)
-        .setMessage(body)
-        .setNeutralButton(R.string.about_licenses_cta, (d, w) -> showLicensesDialog())
-        .setPositiveButton(R.string.about_close, null)
-        .show();
-  }
-
-  private void showLicensesDialog() {
-    String text;
-    try (InputStream in = getAssets().open("third_party_licenses.txt")) {
-      text = readStreamUtf8(in);
-    } catch (IOException ex) {
-      app.logManager().log("ERROR", "Failed reading licenses asset: " + ex.getMessage());
-      text = ex.getMessage();
-    }
-    new MaterialAlertDialogBuilder(this)
-        .setTitle(R.string.about_licenses_title)
-        .setMessage(text)
-        .setPositiveButton(R.string.about_close, null)
-        .show();
+    AboutDialogHelper.showAbout(this, app);
   }
 }

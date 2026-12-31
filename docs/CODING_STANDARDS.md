@@ -18,6 +18,7 @@ All code must pass local `./ci.sh` and GitHub Actions CI before being considered
 - **Module Boundary:** `mpg-core` **ArchUnit** check — fails if `mpg-core` imports Android (`android.*`, `androidx.*`), Swing, or JavaFX packages.
 - **Non-Java Copyright Headers:** `./ci.sh` & `ci.yml` verify `Copyright (c) 2026 John J. Gavel` on authored `.md`, `.sh`, `.yml`, and `.xml` files.
 - **Android Lint:** `./gradlew :android-app:lint` — zero lint errors (`warningsAsErrors = true`).
+- **Third-Party License Verification:** `./gradlew :android-app:verifyThirdPartyNotices` (wired into `check`) — verifies all resolved `releaseRuntimeClasspath` Maven POMs have approved licenses and match `THIRD_PARTY_NOTICES.md`.
 - **Spellcheck:** `codespell` — zero typos across source code, comments, XML, and `docs/`.
 
 ---
@@ -25,7 +26,7 @@ All code must pass local `./ci.sh` and GitHub Actions CI before being considered
 ## 2. Architecture & Module Boundaries
 - **`mpg-core`:** Pure Java 21 only—**never** import `android.*`, `androidx.*`, `javax.swing.*`, or `java.awt.*` UI classes.
 - **`android-app`:** Handles Android Views rendering, touch/gesture input, hardware feedback, app storage paths, and SAF file pickers. Keep all domain rules, calculations, formatters, and JSON persistence inside `mpg-core`.
-- **Theme centralization:** Never hardcode `#4682B4` across layouts or Java UI classes—reference `@color/accent`.
+- **Theme centralization:** Never hardcode hex colors (`#4682B4`, `#60A5FA`, etc.) across layouts or Java UI classes—reference semantic color tokens (`@color/accent`, `@color/accent_text`, `@color/danger_fg`, and Material 3 surface tokens).
 
 ---
 
@@ -73,10 +74,11 @@ All code must pass local `./ci.sh` and GitHub Actions CI before being considered
 
 ## 5. Nullability, Immutability, Error Handling, Concurrency & Data Integrity
 - **Immutability & Nullability:** Prefer immutable Java `record`s and `final` fields by default; validate public method arguments at entry (`Objects.requireNonNull`, non-blank checks, length bounds) and throw clear `IllegalArgumentException` or domain exceptions; return empty collections (`List.of()`) instead of `null` and annotate nullable parameters/returns consistently.
-- **Error handling:** Never leave empty `catch` blocks—recover explicitly, log with context, or wrap in a specific exception (`IOException`, `IllegalArgumentException`, `SchemaVersionException`).
+- **Error handling:** Never leave empty `catch` blocks—recover explicitly, log with context, or wrap in a specific exception (`IOException`, `IllegalArgumentException`, `SchemaVersionException`). In UI handlers invoking domain services, catch `IllegalArgumentException` alongside `IOException` so stale or invalid state surfaces cleanly instead of crashing the main thread.
 - **UI thread & Android lifecycle discipline:**
-  - Keep heavy disk I/O off the Android Main Thread; marshal UI callbacks cleanly.
-  - Survive screen rotation and process death cleanly (`onSaveInstanceState` for small keys/IDs only—never pass large payloads in `Bundle` to avoid `TransactionTooLargeException`).
+  - Keep heavy disk I/O off the Android Main Thread; marshal UI callbacks cleanly (`MPGTrackerApp.runIo` / `runOnMain`).
+  - Survive screen rotation and process death cleanly (`onSaveInstanceState` for small keys/IDs, pending SAF `ActivityResultLauncher` targets, and active tab form state—never pass large payloads in `Bundle` to avoid `TransactionTooLargeException`).
+  - Respect `minSdk = 26` across both `:mpg-core` and `:android-app` (Android Lint `NewApi` does not scan pure-Java `:mpg-core`): avoid API 33+/34+ JDK methods such as `InputStream#readAllBytes()`, `Files.readString()`, `Files.writeString()` (API 33), `Path.of()`, and `Stream#toList()` (API 34).
   - Never hold `Activity` or `View` references in `static` fields or app singletons; always unregister listeners and release hardware/native resources (`Bitmap.recycle()`, audio handles) in `onStop` / `onDestroy` / `finally`.
 - **Collections:** Return immutable or defensive copies (`List.copyOf(...)`).
 - **Date & Time:** Always use `java.time` (`Instant` in UTC, `LocalDate`, `Clock` injection). Never use legacy `java.util.Date` or `Calendar`.
@@ -86,9 +88,12 @@ All code must pass local `./ci.sh` and GitHub Actions CI before being considered
 
 ## 6. Android UI, Accessibility & UX Standards
 - **Touch targets & sizing:** Enforce minimum `48dp × 48dp` interactive touch targets (`dp` for layout dimensions, `sp` for scalable typography) and verify zero mid-word button text wraps at `360dp` portrait width via `UiMockupTest`.
-- **Contrast & DayNight theming:** Maintain WCAG AA text/surface contrast in both Light and Dark themes using semantic color tokens (`@color/accent`, `@color/text_primary`, `@color/text_muted`, `@color/accent_pill_bg` / `_fg`).
+- **Contrast & DayNight theming:** Maintain WCAG AA text/surface contrast in both Light and Dark themes using semantic color tokens (`@color/accent`, `@color/accent_text` for text-on-card controls, `@color/text_primary`, `@color/text_muted`, `@color/accent_pill_bg` / `_fg`).
 - **Localization & TalkBack:** Place display text and formatted messages in `res/values/strings.xml` (using `<plurals>` for quantity strings) rather than hardcoded `setText` concatenations; set descriptive `contentDescription` on icon buttons and images.
-- **Destructive actions:** Require an explicit confirmation dialog before deleting user data, discarding active progress, or clearing local storage.
+- **Destructive actions & dialog lifecycle:** Require an explicit confirmation dialog (`DialogLifecycleHelper.confirmDelete`) before deleting user data, discarding active progress, or clearing local storage; route dialogs through `DialogLifecycleHelper` (`showTracked`, `showValidated`, `showError`, `captureActiveDraft`, `dismissAll`) to guard finishing hosts and prevent `WindowLeaked` on rotation.
+- **Dialog composition (`AlertController` safety):** Never combine `.setMessage(...)` and `.setItems(...)` on `MaterialAlertDialogBuilder`—`AlertController.setupContent()` skips attaching `mListView` whenever `mMessage != null`, hiding list items on real devices even though Robolectric's `getListView()` returns the detached view. Use dialog buttons or a custom scrollable `LinearLayout` via `.setView(...)`.
+- **Scrollable dialogs:** Never nest a `ListView` or `RecyclerView` inside a `ScrollView`; use flexible `layout_weight="1"` sizing rather than hardcoded dp heights so landscape/compact screens never clip dialog buttons.
+- **Relative-date `DiffUtil` updates:** Whenever a `RecyclerView` adapter displays today-relative dates or urgency cues, include the current `LocalDate` (or urgency bucket) in the `DiffUtil` item record so midnight rollovers rebind affected rows.
 
 ---
 
@@ -96,6 +101,7 @@ All code must pass local `./ci.sh` and GitHub Actions CI before being considered
 - **No `System.out.println` in app code:** Use the rotating `DiagnosticLogManager` (`logs/mpgtracker.log`) and never log secrets or sensitive user data.
 - **Android security posture:** Declare least-privilege permissions only, set `android:allowBackup="false"` with explicit `backup_rules.xml` and `data_extraction_rules.xml`, and specify `android:exported` explicitly on all components.
 - **Zero secrets in Git:** Never commit `*.jks`, `keystore.properties`, or `local.properties`.
+- **Third-Party Open-Source Licenses:** Every distributed binary (APK/AAB) must bundle copyright/`NOTICE` attributions and full license texts (such as Apache License 2.0 §4a/§4d) for all resolved runtime JAR/AAR dependencies (POM-verified at build time into `assets/third_party_notices.txt`, synced/verified against `THIRD_PARTY_NOTICES.md` via `:android-app:verifyThirdPartyNotices`, and viewable via the in-app **About → Open-Source Licenses** dialog). Do not mix test-only libraries into runtime license notices.
 
 ---
 

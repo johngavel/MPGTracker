@@ -71,4 +71,4 @@ Outputs are written to `dist/mpgtracker-android.apk`, `build/docs/javadoc/index.
 
 ## License
 
-Licensed under the [MIT License](LICENSE). Third-party runtime library attributions are documented in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+Licensed under the [MIT License](LICENSE). Third-party runtime library attributions are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

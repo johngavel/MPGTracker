@@ -7,6 +7,8 @@ package com.gavel.mpgtracker.android.app;
 
 import android.app.Application;
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import androidx.appcompat.app.AppCompatDelegate;
 import com.gavel.mpgtracker.core.BuildInfo;
 import com.gavel.mpgtracker.core.model.AppSettings;
@@ -18,10 +20,14 @@ import com.gavel.mpgtracker.core.storage.LocalRepository;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 /** Android Application wiring pure-Java core services, local storage, and diagnostic logs. */
 public final class MPGTrackerApp extends Application {
 
+  private final Handler mainHandler = new Handler(Looper.getMainLooper());
+  private final Executor ioExecutor = Executors.newSingleThreadExecutor();
   private Clock clock;
   private LocalRepository repository;
   private VehicleService vehicleService;
@@ -121,6 +127,24 @@ public final class MPGTrackerApp extends Application {
    */
   public DiagnosticLogManager logManager() {
     return logManager;
+  }
+
+  /**
+   * Schedules a blocking I/O task on the application's single-threaded background executor.
+   *
+   * @param task background runnable
+   */
+  public void runIo(Runnable task) {
+    ioExecutor.execute(task);
+  }
+
+  /**
+   * Posts a UI callback onto the Android main looper thread.
+   *
+   * @param task main-thread runnable
+   */
+  public void runOnMain(Runnable task) {
+    mainHandler.post(task);
   }
 
   /**

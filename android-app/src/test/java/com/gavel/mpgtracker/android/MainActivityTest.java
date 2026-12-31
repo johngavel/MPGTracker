@@ -6,10 +6,12 @@
 package com.gavel.mpgtracker.android;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Dialog;
+import android.content.DialogInterface;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -37,6 +39,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.fakes.RoboMenuItem;
 import org.robolectric.shadows.ShadowDialog;
+import org.robolectric.shadows.ShadowLooper;
 
 /** Robolectric UI & smoke tests exercising {@link MainActivity} and all 5 MPG Tracker tabs. */
 @RunWith(RobolectricTestRunner.class)
@@ -82,19 +85,22 @@ public class MainActivityTest {
   }
 
   @Test
-  public void aboutMenuOpensDialogWithVersionInfo() {
+  public void aboutMenuOpensDialogWithVersionInfo() throws InterruptedException {
     MainActivity activity =
         Robolectric.buildActivity(MainActivity.class).create().start().resume().get();
     assertTrue(activity.onOptionsItemSelected(new RoboMenuItem(R.id.menu_about)));
-    androidx.appcompat.app.AlertDialog aboutDialog =
-        (androidx.appcompat.app.AlertDialog) ShadowDialog.getLatestDialog();
+    Dialog aboutDialog = awaitLatestDialogWithText("License: MIT");
     assertNotNull(aboutDialog);
+    assertFalse(containsText(aboutDialog.getWindow().getDecorView(), "App started"));
     assertTrue(MPGTrackerApp.from(activity).logManager().readAll().contains("App started"));
-    aboutDialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL).performClick();
-    org.robolectric.shadows.ShadowLooper.idleMainLooper();
-    Dialog licensesDialog = ShadowDialog.getLatestDialog();
+    ((androidx.appcompat.app.AlertDialog) aboutDialog)
+        .getButton(DialogInterface.BUTTON_NEUTRAL)
+        .performClick();
+    Dialog licensesDialog = awaitLatestDialogWithText("Apache License");
     assertNotNull(licensesDialog);
-    assertTrue(containsText(licensesDialog.getWindow().getDecorView(), "Apache License"));
+    View ossView = licensesDialog.getWindow().getDecorView();
+    assertTrue(containsText(ossView, "androidx.appcompat:appcompat"));
+    assertFalse(containsText(ossView, "robolectric"));
     licensesDialog.dismiss();
   }
 
@@ -234,6 +240,18 @@ public class MainActivityTest {
         .setSelectedItemId(R.id.nav_dashboard);
     View root = activity.findViewById(R.id.tab_container);
     assertTrue(containsText(root, activity.getString(R.string.dashboard_baseline_status)));
+  }
+
+  private static Dialog awaitLatestDialogWithText(String needle) throws InterruptedException {
+    for (int i = 0; i < 40; i++) {
+      ShadowLooper.idleMainLooper();
+      Dialog d = ShadowDialog.getLatestDialog();
+      if (d != null && d.isShowing() && containsText(d.getWindow().getDecorView(), needle)) {
+        return d;
+      }
+      Thread.sleep(50);
+    }
+    return null;
   }
 
   private static boolean containsText(View root, String target) {

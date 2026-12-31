@@ -22,7 +22,6 @@ import com.gavel.mpgtracker.core.model.AppSettings;
 import com.gavel.mpgtracker.core.model.ThemeMode;
 import com.gavel.mpgtracker.core.model.Vehicle;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import java.io.IOException;
 import java.util.List;
@@ -237,26 +236,22 @@ public final class SettingsTabView {
   private void confirmDeleteVehicle(Vehicle vehicle) {
     try {
       int count = app.vehicleService().countFillUpsForVehicle(vehicle.id());
-      new MaterialAlertDialogBuilder(context)
-          .setTitle(context.getString(R.string.vehicle_delete_title, vehicle.nickname()))
-          .setMessage(
-              context
-                  .getResources()
-                  .getQuantityString(
-                      R.plurals.vehicle_delete_message, count, vehicle.nickname(), count))
-          .setPositiveButton(
-              R.string.action_delete,
-              (d, w) -> {
-                try {
-                  app.vehicleService().deleteVehicle(vehicle.id());
-                  render();
-                  host.onStateChanged();
-                } catch (IOException ex) {
-                  Toast.makeText(context, ex.getMessage(), Toast.LENGTH_LONG).show();
-                }
-              })
-          .setNegativeButton(R.string.action_cancel, null)
-          .show();
+      DialogLifecycleHelper.confirmDelete(
+          context,
+          context.getString(R.string.vehicle_delete_title, vehicle.nickname()),
+          context
+              .getResources()
+              .getQuantityString(
+                  R.plurals.vehicle_delete_message, count, vehicle.nickname(), count),
+          () -> {
+            try {
+              app.vehicleService().deleteVehicle(vehicle.id());
+              render();
+              host.onStateChanged();
+            } catch (IOException ex) {
+              Toast.makeText(context, ex.getMessage(), Toast.LENGTH_LONG).show();
+            }
+          });
     } catch (IOException ex) {
       Toast.makeText(context, ex.getMessage(), Toast.LENGTH_LONG).show();
     }

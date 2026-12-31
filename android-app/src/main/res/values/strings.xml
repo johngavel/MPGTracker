@@ -111,8 +111,12 @@
   <string name="action_cancel">Cancel</string>
   <string name="action_delete">Delete</string>
   <string name="action_edit">Edit</string>
+  <string name="action_ok">OK</string>
   <string name="about_body">Version: %1$s\nLicense: MIT</string>
   <string name="about_licenses_cta">Open-Source Licenses</string>
   <string name="about_licenses_title">Open-Source Licenses</string>
+  <string name="about_copy">Copy</string>
+  <string name="about_copied">Copied to clipboard</string>
+  <string name="about_licenses_error">Unable to load open-source notices.</string>
   <string name="about_close">Close</string>
 </resources>

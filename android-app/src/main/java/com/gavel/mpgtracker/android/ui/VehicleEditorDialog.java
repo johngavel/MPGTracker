@@ -49,15 +49,9 @@ public final class VehicleEditorDialog {
             .setView(scroll)
             .setPositiveButton(R.string.action_save, null)
             .setNegativeButton(R.string.action_cancel, null)
-            .show();
-    dialog
-        .getButton(AlertDialog.BUTTON_POSITIVE)
-        .setOnClickListener(
-            v -> {
-              if (saveVehicle(context, app, existing, fields, onSaved)) {
-                dialog.dismiss();
-              }
-            });
+            .create();
+    DialogLifecycleHelper.showValidated(
+        context, dialog, () -> saveVehicle(context, app, existing, fields, onSaved));
   }
 
   private static Fields createFields(Context context, Vehicle existing) {

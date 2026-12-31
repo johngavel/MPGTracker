@@ -23,6 +23,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -31,6 +32,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** Offline RFC 4180 CSV export and transactional import service for vehicles and fill-ups. */
 public final class CsvTransferService {
@@ -97,13 +99,19 @@ public final class CsvTransferService {
     out.append(CsvCodec.formatRow(CSV_HEADERS)).append('\n');
 
     for (Vehicle vehicle : vehicles) {
-      List<FillUp> vehicleFillUps =
-          allFillUps.stream().filter(f -> f.vehicleId().equals(vehicle.id())).toList();
+      List<FillUp> vehicleFillUps = fillUpsForVehicle(allFillUps, vehicle.id());
       for (ComputedFillUp entry : MpgCalculator.computeFillUps(vehicleFillUps)) {
         out.append(CsvCodec.formatRow(toCsvRow(vehicle.nickname(), entry))).append('\n');
       }
     }
     return out.toString();
+  }
+
+  private static List<FillUp> fillUpsForVehicle(List<FillUp> allFillUps, String vehicleId) {
+    return Collections.unmodifiableList(
+        allFillUps.stream()
+            .filter(f -> f.vehicleId().equals(vehicleId))
+            .collect(Collectors.toList()));
   }
 
   private List<String> toCsvRow(String nickname, ComputedFillUp computed) {
@@ -229,8 +237,7 @@ public final class CsvTransferService {
   private void validateTouchedTimelines(
       List<FillUp> allFillUps, Set<String> touchedVehicleIds, List<String> errors) {
     for (String vehicleId : touchedVehicleIds) {
-      List<FillUp> vehicleFillUps =
-          allFillUps.stream().filter(f -> f.vehicleId().equals(vehicleId)).toList();
+      List<FillUp> vehicleFillUps = fillUpsForVehicle(allFillUps, vehicleId);
       try {
         MpgCalculator.computeFillUps(vehicleFillUps);
       } catch (IllegalArgumentException ex) {

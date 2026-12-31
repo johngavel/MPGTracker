@@ -13,10 +13,12 @@ import com.gavel.mpgtracker.core.storage.LocalRepository;
 import java.io.IOException;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** Pure-Java service managing multi-vehicle CRUD, archiving, and active vehicle selection. */
 public final class VehicleService {
@@ -52,7 +54,8 @@ public final class VehicleService {
    * @throws IOException if storage cannot be read
    */
   public List<Vehicle> listActive() throws IOException {
-    return repository.loadVehicles().stream().filter(v -> !v.archived()).toList();
+    return Collections.unmodifiableList(
+        repository.loadVehicles().stream().filter(v -> !v.archived()).collect(Collectors.toList()));
   }
 
   /**

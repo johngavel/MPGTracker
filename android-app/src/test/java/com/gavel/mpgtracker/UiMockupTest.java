@@ -8,6 +8,7 @@ package com.gavel.mpgtracker;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -41,6 +42,8 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.fakes.RoboMenuItem;
+import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLooper;
 
 /**
@@ -100,6 +103,7 @@ public class UiMockupTest {
       captureTab(nav, R.id.nav_history, contentRoot, backgroundColor, "tab_history.png");
       captureTab(nav, R.id.nav_trends, contentRoot, backgroundColor, "tab_trends.png");
       captureTab(nav, R.id.nav_settings, contentRoot, backgroundColor, "tab_settings.png");
+      captureAboutDialog(activity, backgroundColor);
     } finally {
       controller.pause().stop().destroy();
     }
@@ -187,6 +191,26 @@ public class UiMockupTest {
         FuelGrade.REGULAR_87,
         "Costco",
         "");
+  }
+
+  private static void captureAboutDialog(MainActivity activity, int backgroundColor)
+      throws IOException {
+    activity.onOptionsItemSelected(new RoboMenuItem(R.id.menu_about));
+    for (int i = 0; i < 40; i++) {
+      ShadowLooper.idleMainLooper();
+      Dialog d = ShadowDialog.getLatestDialog();
+      if (d != null && d.isShowing()) {
+        View decor = d.getWindow().getDecorView();
+        assertValidPng(renderFixedPhonePng(decor, backgroundColor, "dialog_about.png"));
+        d.dismiss();
+        break;
+      }
+      try {
+        Thread.sleep(25);
+      } catch (InterruptedException ignored) {
+        Thread.currentThread().interrupt();
+      }
+    }
   }
 
   private static void captureLogMoreDetails(

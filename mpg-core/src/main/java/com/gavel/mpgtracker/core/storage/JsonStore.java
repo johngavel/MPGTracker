@@ -21,17 +21,22 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Atomic UTF-8 JSON file store preserving {@code *.bak} recovery files and strict schema versioning
  * across local repositories.
  */
 public final class JsonStore {
+
+  private static final Logger LOGGER = Logger.getLogger(JsonStore.class.getName());
 
   private final Gson gson;
 
@@ -184,14 +189,26 @@ public final class JsonStore {
     writeAtomic(path, gson.toJson(envelope, envelopeType));
   }
 
-  private <R> R readWithBackup(Path path, Type targetType) throws IOException {
+  /**
+   * Atomically deletes {@code path} and its sibling {@code .bak} file under the store's lock.
+   *
+   * @param path primary JSON file path
+   * @throws IOException if deletion fails
+   */
+  public synchronized void deleteWithBackup(Path path) throws IOException {
+    Objects.requireNonNull(path, "path");
+    Files.deleteIfExists(path);
+    Files.deleteIfExists(backupPath(path));
+  }
+
+  private synchronized <R> R readWithBackup(Path path, Type targetType) throws IOException {
     if (Files.exists(path)) {
       try {
         return decodeFile(path, targetType);
       } catch (IOException primaryFailure) {
         Path backup = backupPath(path);
         if (Files.exists(backup)) {
-          return decodeFile(backup, targetType);
+          return recoverFromBackup(path, backup, targetType, primaryFailure);
         }
         throw new IOException("Corrupt or unreadable JSON file: " + path, primaryFailure);
       }
@@ -201,6 +218,20 @@ public final class JsonStore {
       return decodeFile(backup, targetType);
     }
     return null;
+  }
+
+  private <R> R recoverFromBackup(
+      Path path, Path backup, Type targetType, IOException primaryFailure) throws IOException {
+    try {
+      R recovered = decodeFile(backup, targetType);
+      LOGGER.log(
+          Level.WARNING, "Recovered " + path.getFileName() + " from .bak backup", primaryFailure);
+      return recovered;
+    } catch (IOException backupFailure) {
+      primaryFailure.addSuppressed(backupFailure);
+      throw new IOException(
+          "Corrupt or unreadable JSON file (and backup): " + path, primaryFailure);
+    }
   }
 
   private <R> R decodeFile(Path file, Type targetType) throws IOException {
@@ -220,21 +251,57 @@ public final class JsonStore {
     }
   }
 
-  private void writeAtomic(Path path, String json) throws IOException {
+  private synchronized void writeAtomic(Path path, String json) throws IOException {
     Path parent = path.getParent();
     if (parent != null) {
       Files.createDirectories(parent);
     }
-    Path tmp = path.resolveSibling(path.getFileName() + ".tmp");
+    Path tmpDir = parent != null ? parent : Paths.get(".");
+    Path fileName = path.getFileName();
+    String base = fileName == null ? "store" : fileName.toString();
+    String prefix = (base.length() < 2 ? "app-" + base : base) + ".";
+    Path tmp = Files.createTempFile(tmpDir, prefix, ".tmp");
     Path backup = backupPath(path);
-    Files.write(tmp, json.getBytes(StandardCharsets.UTF_8));
-    if (Files.exists(path)) {
-      Files.copy(path, backup, StandardCopyOption.REPLACE_EXISTING);
+    IOException primaryFailure = null;
+    try {
+      Files.write(tmp, json.getBytes(StandardCharsets.UTF_8));
+      backupIfSafe(path, backup);
+      moveAtomicOrReplace(tmp, path);
+    } catch (IOException ex) {
+      primaryFailure = ex;
+      throw ex;
+    } finally {
+      deleteTempQuietly(tmp, primaryFailure);
     }
+  }
+
+  private static void backupIfSafe(Path path, Path backup) throws IOException {
+    if (!Files.exists(path)) {
+      return;
+    }
+    if (Files.size(path) == 0L && Files.exists(backup)) {
+      return;
+    }
+    Files.copy(path, backup, StandardCopyOption.REPLACE_EXISTING);
+  }
+
+  private static void moveAtomicOrReplace(Path tmp, Path path) throws IOException {
     try {
       Files.move(tmp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
     } catch (IOException atomicUnsupported) {
       Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING);
+    }
+  }
+
+  private static void deleteTempQuietly(Path tmp, IOException primaryFailure) throws IOException {
+    try {
+      Files.deleteIfExists(tmp);
+    } catch (IOException cleanupEx) {
+      if (primaryFailure != null) {
+        primaryFailure.addSuppressed(cleanupEx);
+      } else {
+        throw cleanupEx;
+      }
     }
   }
 

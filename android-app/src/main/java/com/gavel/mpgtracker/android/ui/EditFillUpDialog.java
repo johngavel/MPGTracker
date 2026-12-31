@@ -61,15 +61,9 @@ public final class EditFillUpDialog {
                 R.string.history_delete_cta,
                 (d, w) -> confirmDelete(context, app, existing, onUpdated))
             .setNegativeButton(R.string.action_cancel, null)
-            .show();
-    dialog
-        .getButton(AlertDialog.BUTTON_POSITIVE)
-        .setOnClickListener(
-            v -> {
-              if (saveEdits(context, app, existing, fields, onUpdated)) {
-                dialog.dismiss();
-              }
-            });
+            .create();
+    DialogLifecycleHelper.showValidated(
+        context, dialog, () -> saveEdits(context, app, existing, fields, onUpdated));
   }
 
   private static FormFields createFields(Context context, FillUp existing) {
@@ -191,24 +185,19 @@ public final class EditFillUpDialog {
 
   private static void confirmDelete(
       Context context, MPGTrackerApp app, FillUp existing, Runnable onUpdated) {
-    new MaterialAlertDialogBuilder(context)
-        .setTitle(R.string.history_delete_confirm_title)
-        .setMessage(
-            context.getString(
-                R.string.history_delete_confirm_msg,
-                LogFormWidgets.formatDisplayDate(existing.date())))
-        .setPositiveButton(
-            R.string.action_delete,
-            (d, w) -> {
-              try {
-                app.fillUpService().deleteFillUp(existing.id());
-                onUpdated.run();
-              } catch (IOException ex) {
-                Toast.makeText(context, ex.getMessage(), Toast.LENGTH_LONG).show();
-              }
-            })
-        .setNegativeButton(R.string.action_cancel, null)
-        .show();
+    DialogLifecycleHelper.confirmDelete(
+        context,
+        context.getString(R.string.history_delete_confirm_title),
+        context.getString(
+            R.string.history_delete_confirm_msg, LogFormWidgets.formatDisplayDate(existing.date())),
+        () -> {
+          try {
+            app.fillUpService().deleteFillUp(existing.id());
+            onUpdated.run();
+          } catch (IOException ex) {
+            Toast.makeText(context, ex.getMessage(), Toast.LENGTH_LONG).show();
+          }
+        });
   }
 
   private static EditText field(Context context, int hintRes, String value, int inputType) {

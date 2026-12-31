@@ -8,9 +8,11 @@ package com.gavel.mpgtracker.core.model;
 import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * Pure-Java analytics calculator producing {@link VehicleStats} summaries and windowed {@link
@@ -228,7 +230,10 @@ public final class TrendAnalytics {
       case LAST_10 -> tail(items, LAST_10_LIMIT);
       case LAST_25 -> tail(items, LAST_25_LIMIT);
       case THIS_YEAR ->
-          items.stream().filter(i -> i.point().date().getYear() == currentYear).toList();
+          Collections.unmodifiableList(
+              items.stream()
+                  .filter(i -> i.point().date().getYear() == currentYear)
+                  .collect(Collectors.toList()));
       case ALL_TIME -> List.copyOf(items);
     };
   }
